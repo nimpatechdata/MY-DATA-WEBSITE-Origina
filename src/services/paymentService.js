@@ -6,6 +6,7 @@
  */
 
 const crypto = require("node:crypto");
+const { normalizeGhanaNumber } = require("../utils/phone");
 
 const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY || "";
 const PAYMENT_PROVIDER = process.env.PAYMENT_PROVIDER || "paystack";
@@ -14,6 +15,26 @@ const CALLBACK_URL =
 
 function isConfigured() {
   return Boolean(PAYSTACK_SECRET_KEY);
+}
+
+function createCustomerEmail(order) {
+  const suppliedEmail = String(order?.email || "").trim().toLowerCase();
+  if (suppliedEmail) return suppliedEmail;
+
+  const normalizedPhone = normalizeGhanaNumber(order?.phone);
+  if (!/^0\d{9}$/.test(normalizedPhone)) return "customer@example.com";
+
+  const orderId = String(order?.id || normalizedPhone);
+  const orderHash = crypto.createHash("sha256").update(orderId).digest("hex").slice(0, 12);
+  const configuredDomain = String(process.env.PAYMENT_CUSTOMER_EMAIL_DOMAIN || "nimpatechdata.com")
+    .trim()
+    .toLowerCase()
+    .replace(/^@/, "");
+  const domain = /^[a-z\d.-]+\.[a-z]{2,}$/i.test(configuredDomain)
+    ? configuredDomain
+    : "nimpatechdata.com";
+
+  return `customer-${normalizedPhone}-${orderHash}@${domain}`;
 }
 
 function verifyWebhookSignature(rawBody, signature) {
@@ -42,7 +63,7 @@ async function initializePayment(order) {
     };
   }
 
-  const customerEmail = String(order.email || "").trim().toLowerCase() || "customer@example.com";
+  const customerEmail = createCustomerEmail(order);
 
   const response = await fetch("https://api.paystack.co/transaction/initialize", {
     method: "POST",

@@ -5,7 +5,7 @@ const originalSecret = process.env.PAYSTACK_SECRET_KEY;
 const originalFetch = global.fetch;
 process.env.PAYSTACK_SECRET_KEY = "test-secret";
 
-const { verifyPayment } = require("./paymentService");
+const { initializePayment, verifyPayment } = require("./paymentService");
 
 after(() => {
   global.fetch = originalFetch;
@@ -19,6 +19,55 @@ function paystackResponse(data, ok = true) {
     json: async () => ({ status: true, data })
   };
 }
+
+test("creates a unique phone-based email when checkout has no email", async () => {
+  global.fetch = async (_url, options) => {
+    const body = JSON.parse(options.body);
+    assert.match(body.email, /^customer-0241234567-[a-f\d]{12}@nimpatechdata\.com$/);
+    return {
+      ok: true,
+      json: async () => ({
+        status: true,
+        data: {
+          reference: "order-phone",
+          authorization_url: "https://paystack.test/checkout"
+        }
+      })
+    };
+  };
+
+  const result = await initializePayment({
+    id: "order-phone",
+    phone: "0241234567",
+    priceGhs: 12.5
+  });
+  assert.equal(result.reference, "order-phone");
+  assert.equal(result.authorizationUrl, "https://paystack.test/checkout");
+});
+
+test("preserves a supplied customer email", async () => {
+  global.fetch = async (_url, options) => {
+    const body = JSON.parse(options.body);
+    assert.equal(body.email, "customer@example.org");
+    return {
+      ok: true,
+      json: async () => ({
+        status: true,
+        data: {
+          reference: "order-email",
+          authorization_url: "https://paystack.test/checkout"
+        }
+      })
+    };
+  };
+
+  await initializePayment({
+    id: "order-email",
+    email: "customer@example.org",
+    phone: "0241234567",
+    priceGhs: 12.5
+  });
+});
 
 test("accepts only a successful exact-reference GHS payment", async () => {
   global.fetch = async (url) => {
