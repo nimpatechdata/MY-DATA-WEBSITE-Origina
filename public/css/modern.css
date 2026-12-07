@@ -1061,3 +1061,23 @@ body.dashboard-page::after {
   .speed-badge__dot { animation: none; }
   .delivery-progress i { transition: none; }
 }
+
+/* ---------- Firm, stable interface ----------
+   Hover states change colour, border and shadow only. Elements never lift,
+   bounce or scale under the cursor, which removes the forward/back shake. */
+button:hover, a:hover, .btn:hover, .btn-primary:hover, .primary:hover, .account-primary:hover,
+.mtn-pick:hover, .mtn-pick:focus-visible, .network-tile:hover, .home-network-tab:hover,
+.card:hover, .choice:hover, .bundle:hover, .shortcut:hover, .metric:hover, .panel:hover {
+  transform: none !important;
+}
+.mtn-pick, .network-tile, .home-network-tab, .btn, .btn-primary, .primary, .account-primary,
+.account-secondary, .support-launcher, .support-link, .support-prompt {
+  transition-property: background-color, border-color, color, box-shadow, opacity !important;
+}
+.mtn-pick { transition-duration: .18s !important; }
+.checkout-speed-strip { min-height: 34px; }
+.mtn-pick .mtn-pick__price, .mtn-pick strong { min-height: 1.2em; }
+
+/* Support launcher: drag state and grab cursor (position is handled in support-widget.js). */
+.support-launcher.is-dragging { cursor: grabbing; box-shadow: 0 14px 34px rgba(0,0,0,.4); }
+.support-launcher:focus-visible { outline: 2px solid #ffe066; outline-offset: 3px; }

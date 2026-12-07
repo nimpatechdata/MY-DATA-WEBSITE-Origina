@@ -10,7 +10,6 @@ function toRow(order) {
     status,
     payment: payment ?? null,
     delivery: delivery ?? null,
-    delivered_at: delivery?.deliveredAt ?? null,
     created_at: createdAt,
     updated_at: updatedAt
   };
