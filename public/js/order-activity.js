@@ -14,8 +14,10 @@ function formatElapsed(startedAt, finishedAt = Date.now()) {
   return `${String(hours).padStart(2, "0")}h ${String(minutes).padStart(2, "0")}m ${String(remainingSeconds).padStart(2, "0")}s`;
 }
 function formatDeliveryTimeExact(order) {
-  const elapsed = formatElapsed(order.delivery?.startedAt || order.createdAt || order.updatedAt, order.delivery?.deliveredAt ? new Date(order.delivery.deliveredAt).getTime() : Date.now());
-  return order.status === "delivered" ? `Delivered in ${elapsed}` : `In progress · ${elapsed}`;
+  const helpers = window.NimpatechDelivery;
+  const seconds = helpers ? helpers.elapsedSeconds(order) : null;
+  if (seconds === null) return "—";
+  return order.status === "delivered" ? helpers.deliveredInText(order) : `In progress · ${helpers.formatClock(seconds)}`;
 }
 function renderTrackedOrder(order) {
   trackedOrder = order;

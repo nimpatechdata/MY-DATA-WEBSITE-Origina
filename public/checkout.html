@@ -33,7 +33,10 @@
               <p class="section-subtitle">Choose a network and package. We will ask for your name and phone before payment.</p>
             </div>
           </div>
-          <div class="home-network-tabs" id="network-choices" role="tablist" aria-label="Choose your network"></div>
+          <div class="checkout-toolbar">
+            <div class="home-network-tabs" id="network-choices" role="tablist" aria-label="Choose your network"></div>
+            <div class="checkout-speed-strip" id="checkout-speed-strip" aria-live="polite"></div>
+          </div>
           <div class="mtn-picks__grid" id="bundle-choices" aria-label="Available bundles"></div>
         </section>
       </main>
@@ -58,7 +61,14 @@
       <footer>Your number is checked against MTN, Telecel and AirtelTigo prefixes.</footer>
     </div>
     <script src="/js/theme.js" defer></script>
+    <script src="/js/delivery-ui.js"></script>
     <script src="/js/checkout.js"></script>
+    <nav class="mobile-bottom-nav" aria-label="Quick navigation">
+      <a href="/">Home</a>
+      <a href="/checkout.html" aria-current="page">Buy</a>
+      <a href="/track.html">Track</a>
+      <a href="/account.html">Account</a>
+    </nav>
     <script src="/js/site-chrome.js" defer></script>
     <script src="/js/support-widget.js" defer></script>
   </body>

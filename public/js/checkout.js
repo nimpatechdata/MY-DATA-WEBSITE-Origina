@@ -32,6 +32,7 @@ function renderNetworks() {
       state.bundleId = availableBundles[0]?.id || null;
       renderNetworks();
       renderBundles();
+      refreshPhoneError();
     });
     networkBox.appendChild(button);
   });
@@ -69,10 +70,14 @@ function renderBundles() {
     const price = document.createElement("span");
     price.className = "mtn-pick__price";
     price.textContent = `GHS ${Number(bundle.priceGhs).toFixed(2)}`;
+    const eta = document.createElement("span");
+    eta.className = "bundle-eta";
+    eta.dataset.etaNetwork = state.network;
+    eta.textContent = "~1-3 mins delivery";
     const cta = document.createElement("span");
     cta.className = "mtn-pick__cta";
     cta.textContent = "Buy this bundle";
-    card.append(label, size, price, cta);
+    card.append(label, size, price, eta, cta);
     bundleBox.appendChild(card);
   });
 
@@ -82,6 +87,37 @@ function renderBundles() {
     emptyMessage.textContent = "No bundles are available for this network right now.";
     bundleBox.appendChild(emptyMessage);
   }
+
+  renderSpeedStrip();
+}
+
+function renderSpeedStrip() {
+  const helpers = window.NimpatechDelivery;
+  const strip = document.getElementById("checkout-speed-strip");
+  if (!helpers || !strip) return;
+  helpers.loadSpeeds().then((speeds) => {
+    const speed = speeds[state.network];
+    const label = speed?.label || "1–3 mins";
+    strip.replaceChildren(helpers.createSpeedBadge(state.network, speed));
+    bundleBox.querySelectorAll("[data-eta-network]").forEach((node) => {
+      node.textContent = `~${label} delivery`;
+    });
+  });
+}
+
+function currentNetwork() {
+  return state.catalog?.networks.find((item) => item.id === state.network);
+}
+
+function refreshPhoneError() {
+  const helpers = window.NimpatechDelivery;
+  if (!helpers) return "";
+  const message = helpers.phoneNetworkError(phoneInput.value, currentNetwork());
+  phoneInput.setAttribute("aria-invalid", String(Boolean(message)));
+  if (message) errorEl.textContent = message;
+  else if (errorEl.dataset.phoneError) errorEl.textContent = "";
+  errorEl.dataset.phoneError = message ? "1" : "";
+  return message;
 }
 
 async function loadCatalog() {
@@ -99,6 +135,7 @@ async function loadCatalog() {
 
 phoneInput.addEventListener("input", () => {
   phoneInput.value = phoneInput.value.replace(/\D/g, "");
+  refreshPhoneError();
 });
 
 document.getElementById("checkout-dialog-close").addEventListener("click", () => dialog.close());
@@ -115,6 +152,11 @@ form.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!state.bundleId) return;
   errorEl.textContent = "";
+  const phoneProblem = refreshPhoneError();
+  if (phoneProblem) {
+    phoneInput.focus();
+    return;
+  }
   payButton.disabled = true;
   payButton.textContent = "Starting secure payment…";
 

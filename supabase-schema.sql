@@ -16,6 +16,14 @@ create table if not exists public.storefront_orders (
 create index if not exists storefront_orders_status_created_idx
   on public.storefront_orders (status, created_at desc);
 
+-- Delivery completion timestamp (mirrors delivery->>'deliveredAt').
+alter table public.storefront_orders add column if not exists delivered_at timestamptz;
+update public.storefront_orders
+  set delivered_at = (delivery->>'deliveredAt')::timestamptz
+  where delivered_at is null and delivery->>'deliveredAt' is not null;
+create index if not exists storefront_orders_network_delivered_idx
+  on public.storefront_orders (delivered_at desc);
+
 create table if not exists public.storefront_bundle_prices (
   bundle_id text primary key,
   price_ghs numeric(12, 2) not null check (price_ghs > 0),
