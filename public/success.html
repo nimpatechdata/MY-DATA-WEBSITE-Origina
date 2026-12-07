@@ -7,6 +7,7 @@
     <link rel="icon" type="image/svg+xml" href="/img/favicon.svg" />
     <link rel="apple-touch-icon" href="/img/favicon.svg" />
     <link rel="stylesheet" href="/css/styles.css" />
+    <link rel="stylesheet" href="/css/modern.css" />
   </head>
   <body>
     <div class="wrap">
@@ -17,6 +18,19 @@
         <div class="kicker">Order update</div>
         <h1 id="title">Confirming your order</h1>
         <p class="lead" id="message">Please wait while we confirm payment and send the bundle.</p>
+        <section class="delivery-tracker" id="delivery-tracker" aria-live="polite" aria-label="Delivery progress">
+          <div class="delivery-tracker__timer">
+            <span class="speed-badge__dot" aria-hidden="true"></span>
+            <span class="delivery-tracker__caption" id="live-caption">Live delivery timer</span>
+            <strong class="delivery-tracker__clock" id="live-clock">00:00</strong>
+          </div>
+          <ol class="delivery-steps">
+            <li class="delivery-step is-done" data-step="paid"><span class="delivery-step__dot">✓</span>Payment Confirmed</li>
+            <li class="delivery-step" data-step="sending"><span class="delivery-step__dot">2</span>Sending to Network</li>
+            <li class="delivery-step" data-step="delivered"><span class="delivery-step__dot">3</span>Delivered</li>
+          </ol>
+          <div class="delivery-progress" aria-hidden="true"><i id="delivery-progress-bar"></i></div>
+        </section>
         <div class="summary" style="margin-top: 20px">
           <div class="row"><span>Order</span><strong id="order-id">—</strong></div>
           <div class="row"><span>Status</span><strong id="status">—</strong></div>
@@ -35,6 +49,7 @@
       </section>
     </div>
     <script src="/js/theme.js" defer></script>
+    <script src="/js/delivery-ui.js"></script>
     <script src="/js/success.js"></script>
     <script src="/js/site-chrome.js" defer></script>
     <script src="/js/support-widget.js" defer></script>

@@ -1,4 +1,5 @@
 const nodemailer = require("nodemailer");
+const { deliverySeconds, formatDeliveryDuration } = require("../utils/duration");
 
 let transport;
 
@@ -34,6 +35,8 @@ function buildReceipt(order) {
     ["Payment status", status]
   ];
   if (order.validity) rows.splice(4, 0, ["Validity", order.validity]);
+  const seconds = deliverySeconds(order);
+  if (seconds !== null) rows.push(["Delivered in", formatDeliveryDuration(seconds)]);
   const amount = Number(order.priceGhs || 0).toFixed(2);
   const htmlRows = rows.map(([label, value]) =>
     `<tr><th style="padding:10px 12px;text-align:left;color:#64748b;font-weight:600;border-bottom:1px solid #e8edf2">${escapeHtml(label)}</th><td style="padding:10px 12px;text-align:right;color:#182840;font-weight:700;border-bottom:1px solid #e8edf2">${escapeHtml(value)}</td></tr>`

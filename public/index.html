@@ -83,6 +83,11 @@
           <span class="mtn-picks__badge">All networks</span>
         </div>
         <div class="home-network-tabs" id="home-network-tabs" role="tablist" aria-label="Choose your network"></div>
+        <div class="home-speed-strip" aria-label="Live delivery speed by network">
+          <span class="speed-badge network-mtn" data-speed-network="mtn">⚡ Avg. Delivery: 1–3 mins</span>
+          <span class="speed-badge network-telecel" data-speed-network="telecel">⚡ Avg. Delivery: 1–3 mins</span>
+          <span class="speed-badge network-airteltigo" data-speed-network="airteltigo">⚡ Avg. Delivery: 1–3 mins</span>
+        </div>
         <div class="mtn-picks__grid" id="home-bundle-grid">
           <a class="mtn-pick mtn-pick--starter" data-bundle="mtn-1gb" href="/checkout.html?network=mtn&bundle=mtn-1gb">
             <span class="mtn-pick__label">STARTER</span>
@@ -153,13 +158,13 @@
         </div>
         <div class="network-grid">
           <a class="network-tile network-tile--mtn" href="/checkout.html?network=mtn">
-            <span class="network-symbol">MTN</span><span class="network-name">MTN</span><span class="network-action">Choose bundle <b aria-hidden="true">↗</b></span>
+            <span class="network-symbol">MTN</span><span class="network-name">MTN</span><span class="speed-badge network-mtn" data-speed-network="mtn">⚡ Avg. Delivery: 1–3 mins</span><span class="network-action">Choose bundle <b aria-hidden="true">↗</b></span>
           </a>
           <a class="network-tile network-tile--telecel" href="/checkout.html?network=telecel">
-            <span class="network-symbol">T</span><span class="network-name">Telecel</span><span class="network-action">Choose bundle <b aria-hidden="true">↗</b></span>
+            <span class="network-symbol">T</span><span class="network-name">Telecel</span><span class="speed-badge network-telecel" data-speed-network="telecel">⚡ Avg. Delivery: 1–3 mins</span><span class="network-action">Choose bundle <b aria-hidden="true">↗</b></span>
           </a>
           <a class="network-tile network-tile--airteltigo" href="/checkout.html?network=airteltigo">
-            <span class="network-symbol">AT</span><span class="network-name">AirtelTigo</span><span class="network-action">Choose bundle <b aria-hidden="true">↗</b></span>
+            <span class="network-symbol">AT</span><span class="network-name">AirtelTigo</span><span class="speed-badge network-airteltigo" data-speed-network="airteltigo">⚡ Avg. Delivery: 1–3 mins</span><span class="network-action">Choose bundle <b aria-hidden="true">↗</b></span>
           </a>
         </div>
       </section>
@@ -283,8 +288,15 @@
     <script src="/js/site-updates.js" defer></script>
     <script src="/js/blog.js" defer></script>
     <script src="/js/mtn-picks.js" defer></script>
+    <script src="/js/delivery-ui.js" defer></script>
     <script src="/js/order-activity.js" defer></script>
     <script src="/js/site-chrome.js" defer></script>
     <script src="/js/support-widget.js" defer></script>
+    <nav class="mobile-bottom-nav" aria-label="Quick navigation">
+      <a href="/" aria-current="page">Home</a>
+      <a href="/checkout.html">Buy</a>
+      <a href="/track.html">Track</a>
+      <a href="/account.html">Account</a>
+    </nav>
   </body>
 </html>

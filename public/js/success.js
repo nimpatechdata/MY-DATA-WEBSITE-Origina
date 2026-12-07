@@ -7,13 +7,36 @@ if (trackingLink && orderId) trackingLink.href = `/track.html?purchaseId=${encod
 let latestOrder = null;
 function renderDeliveryTime(order) {
   latestOrder = order;
-  const started = new Date(order.delivery?.startedAt || order.createdAt || order.updatedAt).getTime();
-  const finished = order.delivery?.deliveredAt ? new Date(order.delivery.deliveredAt).getTime() : Date.now();
+  const helpers = window.NimpatechDelivery;
   const element = document.getElementById("delivery-time");
-  if (!element || !Number.isFinite(started)) return;
-  const seconds = Math.max(0, Math.floor((finished - started) / 1000));
-  const elapsed = `${String(Math.floor(seconds / 3600)).padStart(2, "0")}h ${String(Math.floor((seconds % 3600) / 60)).padStart(2, "0")}m ${String(seconds % 60).padStart(2, "0")}s`;
-  element.textContent = order.status === "delivered" ? `Delivered in ${elapsed}` : `In progress · ${elapsed}`;
+  if (!helpers || !element) return;
+  const seconds = helpers.elapsedSeconds(order);
+  if (seconds === null) return;
+  const delivered = order.status === "delivered";
+  element.textContent = delivered ? helpers.deliveredInText(order) : `In progress · ${helpers.formatClock(seconds)}`;
+  renderDeliveryTracker(order, seconds);
+}
+
+function renderDeliveryTracker(order, seconds) {
+  const helpers = window.NimpatechDelivery;
+  const delivered = order.status === "delivered";
+  const sending = ["paid_awaiting_delivery", "delivery_review", "delivery_failed"].includes(order.status);
+  const steps = document.querySelectorAll("#delivery-tracker .delivery-step");
+  const doneCount = delivered ? 3 : sending ? 2 : 1;
+  steps.forEach((step, index) => {
+    const done = index < doneCount;
+    step.classList.toggle("is-done", done);
+    step.classList.toggle("is-active", index === doneCount - 1 && !delivered);
+    step.querySelector(".delivery-step__dot").textContent = done ? "✓" : String(index + 1);
+  });
+  const bar = document.getElementById("delivery-progress-bar");
+  if (bar) bar.style.width = `${(doneCount / 3) * 100}%`;
+  const clock = document.getElementById("live-clock");
+  const caption = document.getElementById("live-caption");
+  if (clock && helpers) clock.textContent = helpers.formatClock(seconds);
+  if (caption) caption.textContent = delivered ? "Total delivery time" : "Live delivery timer";
+  const tracker = document.getElementById("delivery-tracker");
+  if (tracker) tracker.classList.toggle("is-delivered", delivered);
 }
 
 window.setInterval(() => {

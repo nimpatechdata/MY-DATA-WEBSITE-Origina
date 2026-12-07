@@ -8,6 +8,7 @@ const trackingController = require("../controllers/trackingController");
 const siteUpdatesController = require("../controllers/siteUpdatesController");
 const analyticsController = require("../controllers/analyticsController");
 const blogController = require("../controllers/blogController");
+const deliverySpeedService = require("../services/deliverySpeedService");
 
 const router = express.Router();
 
@@ -32,6 +33,9 @@ router.get("/health", (_req, res) => {
 
 router.get("/catalog", safeRoute(async (_req, res) => {
   res.json(await checkoutController.catalog());
+}));
+router.get("/delivery-speed", safeRoute(async (_req, res) => {
+  res.json({ networks: await deliverySpeedService.getDeliverySpeeds(), refreshedAt: new Date().toISOString() });
 }));
 router.get("/site-settings", safeRoute(adminController.siteSettings));
 router.get("/site-updates", safeRoute(siteUpdatesController.getSiteUpdates));

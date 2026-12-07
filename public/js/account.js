@@ -37,12 +37,11 @@ function showSignedIn(user) {
 
 let customerOrders = [];
 function customerDeliveryTime(order) {
-  const started = new Date(order.delivery?.startedAt || order.createdAt || order.updatedAt).getTime();
-  const finished = order.delivery?.deliveredAt ? new Date(order.delivery.deliveredAt).getTime() : Date.now();
-  if (!Number.isFinite(started)) return "—";
-  const seconds = Math.max(0, Math.floor((finished - started) / 1000));
-  const elapsed = `${String(Math.floor(seconds / 3600)).padStart(2, "0")}h ${String(Math.floor((seconds % 3600) / 60)).padStart(2, "0")}m ${String(seconds % 60).padStart(2, "0")}s`;
-  return order.status === "delivered" ? `Delivered in ${elapsed}` : `In progress · ${elapsed}`;
+  const helpers = window.NimpatechDelivery;
+  if (!helpers) return "—";
+  const seconds = helpers.elapsedSeconds(order);
+  if (seconds === null) return "—";
+  return order.status === "delivered" ? helpers.deliveredInText(order) : `In progress · ${helpers.formatClock(seconds)}`;
 }
 function renderCustomerOrders() {
   const target = document.getElementById("customer-orders-list");
