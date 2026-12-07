@@ -3,8 +3,9 @@ const state = {
   network: "mtn",
   bundleId: null
 };
-const requestedNetwork = new URLSearchParams(window.location.search).get("network");
-const requestedBundle = new URLSearchParams(window.location.search).get("bundle");
+const params = new URLSearchParams(window.location.search);
+const requestedNetwork = params.get("network");
+const requestedBundle = params.get("bundle");
 
 const networkBox = document.getElementById("network-choices");
 const bundleBox = document.getElementById("bundle-choices");
@@ -16,17 +17,29 @@ const phoneInput = document.getElementById("phone");
 const summary = document.getElementById("checkout-purchase-summary");
 const errorEl = document.getElementById("error");
 const payButton = document.getElementById("pay-btn");
+const PAY_LABEL = "Continue to secure payment";
+
+function setPayingState(isPaying) {
+  payButton.disabled = isPaying;
+  payButton.textContent = isPaying ? "Starting secure payment…" : PAY_LABEL;
+}
+
+function currentNetwork() {
+  return state.catalog?.networks.find((item) => item.id === state.network);
+}
 
 function renderNetworks() {
   networkBox.replaceChildren();
   state.catalog.networks.forEach((network) => {
+    const isActive = state.network === network.id;
     const button = document.createElement("button");
     button.type = "button";
-    button.className = `home-network-tab network-${network.id}${state.network === network.id ? " is-active" : ""}`;
+    button.className = `home-network-tab network-${network.id}${isActive ? " is-active" : ""}`;
     button.setAttribute("role", "tab");
-    button.setAttribute("aria-selected", String(state.network === network.id));
+    button.setAttribute("aria-selected", String(isActive));
     button.textContent = network.name;
     button.addEventListener("click", () => {
+      if (state.network === network.id) return;
       state.network = network.id;
       const availableBundles = state.catalog.bundles[state.network] || [];
       state.bundleId = availableBundles[0]?.id || null;
@@ -38,8 +51,27 @@ function renderNetworks() {
   });
 }
 
+// Selecting a bundle only updates classes on the existing cards, so nothing is
+// rebuilt under the pointer (rebuilding is what made the layout jump).
+function markSelectedBundle() {
+  bundleBox.querySelectorAll("[data-bundle-id]").forEach((card) => {
+    const isSelected = card.dataset.bundleId === state.bundleId;
+    card.classList.toggle("is-selected", isSelected);
+    card.setAttribute("aria-pressed", String(isSelected));
+  });
+}
+
+function openPurchaseDialog(network, bundle) {
+  summary.textContent = `${network.name} · ${bundle.size} · GHS ${Number(bundle.priceGhs).toFixed(2)}`;
+  errorEl.textContent = "";
+  errorEl.dataset.phoneError = "";
+  setPayingState(false);
+  if (!dialog.open) dialog.showModal();
+  nameInput.focus();
+}
+
 function renderBundles() {
-  const network = state.catalog.networks.find((item) => item.id === state.network);
+  const network = currentNetwork();
   const bundles = state.catalog.bundles[state.network] || [];
   bundleBox.replaceChildren();
   bundleBox.dataset.network = state.network;
@@ -48,18 +80,13 @@ function renderBundles() {
   bundles.forEach((bundle) => {
     const card = document.createElement("button");
     card.type = "button";
-    const isSelected = state.bundleId === bundle.id;
-    card.className = `mtn-pick network-${state.network}${isSelected ? " is-selected" : ""}`;
-    card.setAttribute("aria-pressed", String(isSelected));
+    card.dataset.bundleId = bundle.id;
+    card.className = `mtn-pick network-${state.network}`;
     card.setAttribute("aria-label", `Buy ${network.name} ${bundle.size} for GHS ${Number(bundle.priceGhs).toFixed(2)}`);
     card.addEventListener("click", () => {
       state.bundleId = bundle.id;
-      renderBundles();
-      summary.textContent = `${network.name} · ${bundle.size} · GHS ${Number(bundle.priceGhs).toFixed(2)}`;
-      errorEl.textContent = "";
-      form.reset();
-      dialog.showModal();
-      nameInput.focus();
+      markSelectedBundle();
+      openPurchaseDialog(network, bundle);
     });
 
     const label = document.createElement("span");
@@ -88,6 +115,7 @@ function renderBundles() {
     bundleBox.appendChild(emptyMessage);
   }
 
+  markSelectedBundle();
   renderSpeedStrip();
 }
 
@@ -95,7 +123,10 @@ function renderSpeedStrip() {
   const helpers = window.NimpatechDelivery;
   const strip = document.getElementById("checkout-speed-strip");
   if (!helpers || !strip) return;
+  const networkAtRequest = state.network;
   helpers.loadSpeeds().then((speeds) => {
+    // Ignore a late response if the customer has switched network in the meantime.
+    if (networkAtRequest !== state.network) return;
     const speed = speeds[state.network];
     const label = speed?.label || "1–3 mins";
     strip.replaceChildren(helpers.createSpeedBadge(state.network, speed));
@@ -105,19 +136,27 @@ function renderSpeedStrip() {
   });
 }
 
-function currentNetwork() {
-  return state.catalog?.networks.find((item) => item.id === state.network);
-}
-
 function refreshPhoneError() {
   const helpers = window.NimpatechDelivery;
   if (!helpers) return "";
   const message = helpers.phoneNetworkError(phoneInput.value, currentNetwork());
   phoneInput.setAttribute("aria-invalid", String(Boolean(message)));
-  if (message) errorEl.textContent = message;
-  else if (errorEl.dataset.phoneError) errorEl.textContent = "";
-  errorEl.dataset.phoneError = message ? "1" : "";
+  if (message) {
+    errorEl.textContent = message;
+    errorEl.dataset.phoneError = "1";
+  } else if (errorEl.dataset.phoneError) {
+    errorEl.textContent = "";
+    errorEl.dataset.phoneError = "";
+  }
   return message;
+}
+
+async function readJson(response) {
+  try {
+    return await response.json();
+  } catch {
+    return {};
+  }
 }
 
 async function loadCatalog() {
@@ -143,22 +182,33 @@ document.getElementById("checkout-dialog-cancel").addEventListener("click", () =
 dialog.addEventListener("click", (event) => {
   if (event.target === dialog) dialog.close();
 });
-dialog.addEventListener("close", () => {
-  payButton.disabled = false;
-  payButton.textContent = "Continue to secure payment";
+dialog.addEventListener("close", () => setPayingState(false));
+
+// When the browser restores this page from the back/forward cache (for example
+// after the customer presses Back from Paystack), clear the stuck "Starting…" state.
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) setPayingState(false);
 });
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (!state.bundleId) return;
+  if (payButton.disabled) return;
+  if (!state.bundleId) {
+    errorEl.textContent = "Choose a bundle to continue.";
+    return;
+  }
   errorEl.textContent = "";
   const phoneProblem = refreshPhoneError();
   if (phoneProblem) {
     phoneInput.focus();
     return;
   }
-  payButton.disabled = true;
-  payButton.textContent = "Starting secure payment…";
+  if (!nameInput.value.trim()) {
+    errorEl.textContent = "Enter your name to continue.";
+    nameInput.focus();
+    return;
+  }
+  setPayingState(true);
 
   try {
     const response = await fetch("/api/checkout", {
@@ -171,14 +221,13 @@ form.addEventListener("submit", async (event) => {
         phone: phoneInput.value.trim()
       })
     });
-    const data = await response.json();
+    const data = await readJson(response);
     if (!response.ok) throw new Error(data.error || "Checkout failed. Please try again.");
     if (!data.payment?.authorizationUrl) throw new Error("Secure payment is unavailable right now. Please try again.");
     window.location.assign(data.payment.authorizationUrl);
   } catch (error) {
-    errorEl.textContent = error.message;
-    payButton.disabled = false;
-    payButton.textContent = "Continue to secure payment";
+    errorEl.textContent = error.message || "Checkout failed. Please try again.";
+    setPayingState(false);
   }
 });
 

@@ -56,15 +56,13 @@ const supportClose = supportRoot.querySelector(".support-close");
 const chatLog = supportRoot.querySelector(".support-chat-log");
 
 function setSupportOpen(open) {
+  if (open) placePanel();
   supportPanel.hidden = !open;
   supportLauncher.setAttribute("aria-expanded", String(open));
   if (open) supportClose.focus();
   else supportLauncher.focus();
 }
 
-supportLauncher.addEventListener("click", (event) => {
-  setSupportOpen(supportPanel.hidden);
-});
 document.addEventListener("click", (event) => {
   const link = event.target.closest("[data-open-support]");
   if (!link) return;
@@ -104,3 +102,147 @@ supportRoot.querySelector(".support-form").addEventListener("submit", (event) =>
     .join("\n");
   window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
 });
+
+// ---------- Draggable launcher ----------
+// The launcher can be dragged anywhere on screen. Its position is remembered,
+// clamped to the viewport on resize, and the panel opens on whichever side has room.
+const POSITION_KEY = "nimpatech-support-position";
+const EDGE_GAP = 10;
+const DRAG_THRESHOLD = 6;
+let suppressNextClick = false;
+let dragState = null;
+let currentPos = null;
+
+function widgetSize() {
+  return { width: supportRoot.offsetWidth, height: supportRoot.offsetHeight };
+}
+
+function clampPosition(x, y) {
+  const { width, height } = widgetSize();
+  const maxX = Math.max(EDGE_GAP, window.innerWidth - width - EDGE_GAP);
+  const maxY = Math.max(EDGE_GAP, window.innerHeight - height - EDGE_GAP);
+  return {
+    x: Math.min(Math.max(EDGE_GAP, x), maxX),
+    y: Math.min(Math.max(EDGE_GAP, y), maxY)
+  };
+}
+
+// Chooses where the panel opens so it never leaves the screen.
+function placePanel() {
+  if (!currentPos) return;
+  const { width } = widgetSize();
+  const panelWidth = Math.min(360, window.innerWidth - 28);
+  const panelHeight = Math.min(680, window.innerHeight - 112);
+
+  const openAbove = currentPos.y - panelHeight - 12 >= EDGE_GAP;
+  const alignRight = currentPos.x + width - panelWidth >= EDGE_GAP;
+
+  supportRoot.classList.toggle("support-widget--below", !openAbove);
+  supportRoot.classList.toggle("support-widget--align-left", !alignRight);
+}
+
+function applyPosition(x, y, { save = false } = {}) {
+  currentPos = clampPosition(x, y);
+  supportRoot.style.left = `${currentPos.x}px`;
+  supportRoot.style.top = `${currentPos.y}px`;
+  placePanel();
+  if (save) {
+    try {
+      localStorage.setItem(
+        POSITION_KEY,
+        JSON.stringify({ ...currentPos, vw: window.innerWidth, vh: window.innerHeight })
+      );
+    } catch {
+      // Storage can be unavailable (private mode); the position still applies for this visit.
+    }
+  }
+}
+
+function defaultPosition() {
+  const { width, height } = widgetSize();
+  const nav = document.querySelector(".mobile-bottom-nav");
+  const navHeight = nav && getComputedStyle(nav).display !== "none" ? nav.offsetHeight : 0;
+  return {
+    x: window.innerWidth - width - 22,
+    y: window.innerHeight - height - Math.max(20, navHeight + 10)
+  };
+}
+
+function restorePosition() {
+  let saved = null;
+  try {
+    saved = JSON.parse(localStorage.getItem(POSITION_KEY) || "null");
+  } catch {
+    saved = null;
+  }
+  const hasSaved = saved && Number.isFinite(saved.x) && Number.isFinite(saved.y);
+  const start = hasSaved
+    ? { x: saved.x * (window.innerWidth / (saved.vw || window.innerWidth)), y: saved.y * (window.innerHeight / (saved.vh || window.innerHeight)) }
+    : defaultPosition();
+  applyPosition(start.x, start.y);
+}
+
+supportLauncher.addEventListener("pointerdown", (event) => {
+  if (event.button !== 0) return;
+  const rect = supportRoot.getBoundingClientRect();
+  dragState = {
+    pointerId: event.pointerId,
+    startX: event.clientX,
+    startY: event.clientY,
+    originX: rect.left,
+    originY: rect.top,
+    dragging: false
+  };
+});
+
+supportLauncher.addEventListener("pointermove", (event) => {
+  if (!dragState || event.pointerId !== dragState.pointerId) return;
+  const dx = event.clientX - dragState.startX;
+  const dy = event.clientY - dragState.startY;
+  if (!dragState.dragging) {
+    if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+    dragState.dragging = true;
+    supportLauncher.setPointerCapture(event.pointerId);
+    supportLauncher.classList.add("is-dragging");
+    supportPanel.hidden = true;
+    supportLauncher.setAttribute("aria-expanded", "false");
+  }
+  applyPosition(dragState.originX + dx, dragState.originY + dy);
+});
+
+function endDrag(event) {
+  if (!dragState || event.pointerId !== dragState.pointerId) return;
+  const wasDragging = dragState.dragging;
+  dragState = null;
+  supportLauncher.classList.remove("is-dragging");
+  if (wasDragging) {
+    suppressNextClick = true;
+    applyPosition(currentPos.x, currentPos.y, { save: true });
+  }
+}
+supportLauncher.addEventListener("pointerup", endDrag);
+supportLauncher.addEventListener("pointercancel", endDrag);
+
+supportLauncher.addEventListener("click", () => {
+  if (suppressNextClick) {
+    suppressNextClick = false;
+    return;
+  }
+  setSupportOpen(supportPanel.hidden);
+});
+
+// Keyboard users can move the launcher with the arrow keys.
+supportLauncher.addEventListener("keydown", (event) => {
+  const step = event.shiftKey ? 64 : 16;
+  const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+  const move = moves[event.key];
+  if (!move) return;
+  event.preventDefault();
+  applyPosition(currentPos.x + move[0], currentPos.y + move[1], { save: true });
+});
+
+window.addEventListener("resize", () => {
+  if (currentPos) applyPosition(currentPos.x, currentPos.y);
+});
+
+restorePosition();

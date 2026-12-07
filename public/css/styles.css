@@ -1348,20 +1348,36 @@ footer {
   .panel .lead { color: #111; }
 }
 
+/* Position is set in JS (left/top) so the launcher can be dragged anywhere. */
 .support-widget {
   position: fixed;
   z-index: 1100;
-  left: auto;
-  top: auto;
-  right: max(22px, env(safe-area-inset-right));
-  bottom: max(20px, env(safe-area-inset-bottom));
+  left: 0;
+  top: 0;
+  right: auto;
+  bottom: auto;
   pointer-events: none;
+}
+
+/* Panel flips to whichever side of the launcher has room. */
+.support-widget--below .support-panel {
+  bottom: auto;
+  top: calc(100% + 12px);
+}
+
+.support-widget--align-left .support-panel {
+  right: auto;
+  left: 0;
 }
 
 .support-launcher {
   position: relative;
   z-index: 20;
   pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
   min-height: 52px;
   display: inline-flex;
   align-items: center;
@@ -1596,7 +1612,6 @@ footer {
 }
 
 @media (max-width: 480px) {
-  .support-widget { right: 14px; bottom: 14px; }
   .support-launcher { min-height: 48px; padding: 0 15px; }
   .support-panel { width: calc(100vw - 28px); max-height: calc(100vh - 90px); }
   .site-back-button { left: 7px; top: 72px; min-height: 39px; padding: 0 13px; font-size: 11px; }
