@@ -286,3 +286,44 @@ revoke all on function public.activate_agent_membership(text) from public, anon,
 revoke all on function public.complete_agent_order(uuid, uuid, text, text) from public, anon, authenticated;
 grant execute on function public.activate_agent_membership(text) to service_role;
 grant execute on function public.complete_agent_order(uuid, uuid, text, text) to service_role;
+
+-- Spin & Win: one spin per customer per Accra calendar day (unique index enforces the claim).
+create table if not exists public.storefront_spins (
+  id uuid primary key default gen_random_uuid(),
+  customer_user_id uuid not null references auth.users(id) on delete cascade,
+  customer_email text,
+  customer_name text,
+  spin_date date not null,
+  paid_order_count integer not null default 0,
+  prize text not null,
+  prize_label text not null default '',
+  claimed boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create unique index if not exists storefront_spins_one_per_day_idx
+  on public.storefront_spins (customer_user_id, spin_date);
+create index if not exists storefront_spins_day_prize_idx
+  on public.storefront_spins (spin_date, prize);
+alter table public.storefront_spins enable row level security;
+revoke all on public.storefront_spins from anon, authenticated;
+grant all on public.storefront_spins to service_role;
+
+-- Audit trail for admin order overrides (e.g. mark as delivered).
+create table if not exists public.storefront_order_audit (
+  id uuid primary key default gen_random_uuid(),
+  order_id text not null,
+  action text not null,
+  admin_email text,
+  previous_status text,
+  new_status text,
+  note text,
+  created_at timestamptz not null default now()
+);
+create index if not exists storefront_order_audit_order_idx
+  on public.storefront_order_audit (order_id, created_at desc);
+alter table public.storefront_order_audit enable row level security;
+revoke all on public.storefront_order_audit from anon, authenticated;
+grant all on public.storefront_order_audit to service_role;
+
+-- Banner images: create a PUBLIC bucket named storefront-banners in Supabase Storage
+-- (or set BANNER_STORAGE_BUCKET). Only the server writes to it.

@@ -26,7 +26,14 @@ function getJusticeNetwork(network) {
 }
 
 function getSizeInGb(size) {
-  const sizeInGb = Number.parseFloat(String(size).trim().replace(/\s*GB$/i, ""));
+  const text = String(size).trim();
+  const megabytes = text.match(/^(\d+(?:\.\d+)?)\s*MB$/i);
+  if (megabytes) {
+    const converted = Number(megabytes[1]) / 1000;
+    if (!Number.isFinite(converted) || converted <= 0) throw new Error("Bundle size must be a positive number of GB.");
+    return Number(converted.toFixed(3));
+  }
+  const sizeInGb = Number.parseFloat(text.replace(/\s*GB$/i, ""));
   if (!Number.isFinite(sizeInGb) || sizeInGb <= 0) {
     throw new Error("Bundle size must be a positive number of GB.");
   }

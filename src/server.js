@@ -11,11 +11,14 @@ const PORT = process.env.PORT || 3000;
 const publicDir = path.join(__dirname, "..", "public");
 
 app.use(cors());
-app.use(express.json({
+const jsonBody = express.json({
   verify(req, _res, buffer) {
     req.rawBody = buffer.toString("utf8");
   }
-}));
+});
+// Banner uploads arrive as base64 data URLs (2 MB image is about 2.7 MB of JSON).
+const bannerUploadBody = express.json({ limit: "3mb" });
+app.use((req, res, next) => (req.path === "/api/admin/banners/upload" ? bannerUploadBody(req, res, next) : jsonBody(req, res, next)));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(publicDir));
 

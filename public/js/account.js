@@ -43,19 +43,37 @@ function customerDeliveryTime(order) {
   if (seconds === null) return "—";
   return order.status === "delivered" ? helpers.deliveredInText(order) : `In progress · ${helpers.formatClock(seconds)}`;
 }
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character]));
+}
+let recentFilter = "all";
 function renderCustomerOrders() {
   const target = document.getElementById("customer-orders-list");
-  target.innerHTML = customerOrders.length ? customerOrders.map((order) => `<article class="customer-order"><div><strong>${order.size || "Data bundle"} · <span class="network-${order.network || ""}">${order.network || "Network"}</span></strong><small>${order.phone || ""} · ${new Date(order.createdAt).toLocaleString()}</small></div><span class="customer-order-status ${order.status}">${order.status === "delivered" ? "Delivered" : order.status === "delivery_failed" ? "Needs support" : "Processing"}</span><strong class="customer-order-time">${customerDeliveryTime(order)}</strong><code>${String(order.reference).slice(0, 18)}…</code></article>`).join("") : '<p class="account-message">No orders are linked to this account yet.</p>';
+  const visible = customerOrders.filter((order) => recentFilter === "all" || order.badge?.key === recentFilter);
+  target.innerHTML = visible.length ? visible.map((order) => `<article class="customer-order"><div><strong>${escapeHtml(order.package || "Data bundle")} · <span class="network-${escapeHtml(order.network || "")}">${escapeHtml(order.network || "Network")}</span>${order.alwaysInstant ? ' <span class="always-instant">Always Instant</span>' : ""}</strong><small>Recipient ${escapeHtml(order.recipient || "")} · ${new Date(order.createdAt).toLocaleString()}</small></div><span class="order-badge order-badge--${escapeHtml(order.badge?.key || "processing")}">${escapeHtml(order.badge?.label || "Processing")}</span><strong class="customer-order-amount">GHS ${Number(order.amountGhs || 0).toFixed(2)}</strong><strong class="customer-order-time">${escapeHtml(customerDeliveryTime(order))}</strong><code title="Reference ID">${escapeHtml(order.reference)}</code></article>`).join("") : '<p class="account-message">No orders match this view.</p>';
 }
+let recentSearchTimer = null;
 async function loadCustomerOrders() {
   const session = getCustomerSession();
   if (!session?.accessToken) return;
-  const response = await fetch("/api/customers/orders", { headers: { Authorization: `Bearer ${session.accessToken}`, Accept: "application/json" } });
+  const query = document.getElementById("recent-orders-search")?.value.trim() || "";
+  const response = await fetch(`/api/customers/orders${query ? `?q=${encodeURIComponent(query)}` : ""}`, { headers: { Authorization: `Bearer ${session.accessToken}`, Accept: "application/json" } });
   const result = await response.json().catch(() => ({}));
   if (!response.ok) { document.getElementById("customer-orders-message").textContent = result.error || "Could not load your orders."; return; }
+  document.getElementById("customer-orders-message").textContent = "";
   customerOrders = result.orders || [];
+  if (!customerOrders.length) document.getElementById("customer-orders-message").textContent = query ? "No orders from this account match that search." : "No orders are linked to this account yet. Orders you place while signed in appear here.";
   renderCustomerOrders();
 }
+document.getElementById("recent-orders-search").addEventListener("input", () => {
+  clearTimeout(recentSearchTimer);
+  recentSearchTimer = setTimeout(() => loadCustomerOrders().catch(() => {}), 300);
+});
+document.querySelectorAll("[data-order-filter]").forEach((button) => button.addEventListener("click", () => {
+  recentFilter = button.dataset.orderFilter;
+  document.querySelectorAll("[data-order-filter]").forEach((item) => item.classList.toggle("is-active", item === button));
+  renderCustomerOrders();
+}));
 
 async function submitAccountForm(event, endpoint, messageId) {
   event.preventDefault();

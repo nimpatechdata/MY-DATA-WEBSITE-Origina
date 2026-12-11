@@ -237,6 +237,8 @@ async function list(req, res) {
       providerOrderReference: order.delivery?.providerOrderReference || null,
       providerTransactionReference: order.delivery?.providerTransactionReference || null,
       deliveredAt: order.delivery?.deliveredAt || null,
+      manualOverrides: order.delivery?.manualOverrides?.length || 0,
+      alwaysInstant: Boolean(order.alwaysInstant),
       estimatedMinutes: order.delivery?.estimatedMinutes ?? Number(process.env.DATAMART_DELIVERY_ESTIMATE_MINUTES || 5),
       estimatedDeliveryAt: order.delivery?.estimatedDeliveryAt || null
     }));

@@ -6,6 +6,7 @@ const orders = require("../store/orders");
 const paymentService = require("../services/paymentService");
 const vtuService = require("../services/vtuService");
 const receiptService = require("../services/receiptService");
+const { resolveCustomer } = require("../services/customerAuth");
 const {
   normalizeGhanaNumber,
   isValidGhanaMobile,
@@ -21,7 +22,15 @@ async function catalog() {
       color,
       prefixes
     })),
-    bundles: Object.fromEntries(Object.entries(currentBundles).map(([network, items]) => [network, items.map(({ id, size, validity, priceGhs }) => ({ id, size, validity, priceGhs }))]))
+    bundles: Object.fromEntries(Object.entries(currentBundles).map(([network, items]) => [network, items.map(({ id, size, validity, priceGhs, category, badge, alwaysInstant }) => ({
+      id,
+      size,
+      validity,
+      priceGhs,
+      category: category || null,
+      badge: badge || null,
+      alwaysInstant: Boolean(alwaysInstant)
+    }))]))
   };
 }
 
@@ -94,6 +103,10 @@ async function createCheckout(req, res) {
       return res.status(400).json({ error: "Name must be 90 characters or fewer." });
     }
 
+    // A signed-in customer owns the order (for Recent Orders and Spin & Win).
+    // Guests still check out; an invalid token simply means no owner.
+    const account = await resolveCustomer(req);
+
     const order = await orders.createOrder({
       id: `ord_${crypto.randomBytes(32).toString("hex")}`,
       network,
@@ -102,9 +115,13 @@ async function createCheckout(req, res) {
       size: bundle.size,
       validity: bundle.validity,
       priceGhs: bundle.priceGhs,
+      category: bundle.category || null,
+      alwaysInstant: Boolean(bundle.alwaysInstant),
       phone: normalizedPhone,
       buyerName: customerName || null,
       email: null,
+      accountUserId: account?.id || null,
+      accountEmail: account?.email || null,
       status: "awaiting_payment",
       payment: null,
       delivery: null,

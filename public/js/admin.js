@@ -25,6 +25,12 @@ async function loadPrices() { const response = await fetch("/api/admin/prices");
 document.getElementById("refresh-prices").addEventListener("click", () => loadPrices().catch((error) => { document.getElementById("price-error").textContent = error.message; }));
 function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character])); }
 function formatDate(value) { return value ? new Date(value).toLocaleString("en-GH") : "—"; }
+// Unpaid or already-delivered orders cannot be overridden; the server enforces the same rules.
+function markDeliveredButton(order) {
+  const blocked = ["delivered", "awaiting_payment", "payment_failed", "demo_pending"].includes(order.status);
+  const reason = order.status === "delivered" ? "Already delivered" : blocked ? "Only paid orders can be marked delivered" : "Mark as delivered without sending data to the provider";
+  return `<button class="btn btn-ghost mark-delivered-btn" type="button" data-order-id="${escapeHtml(order.id)}" ${blocked ? "disabled" : ""} title="${escapeHtml(reason)}">Mark as delivered</button>${order.manualOverrides ? `<small>Overridden ${Number(order.manualOverrides)}×</small>` : ""}`;
+}
 function etaText(order) {
   if (order.deliveredAt) return `Delivered ${formatDate(order.deliveredAt)}`;
   if (order.estimatedDeliveryAt) {
@@ -46,7 +52,7 @@ async function loadOrders() {
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || "Could not load orders.");
   document.getElementById("admin-stats").innerHTML = Object.entries(data.summary).map(([key, value]) => `<article><span>${escapeHtml(statusLabels[key] || key)}</span><strong>${value}</strong></article>`).join("");
-  document.getElementById("orders-body").innerHTML = data.orders.map((order) => `<tr><td>${formatDate(order.createdAt)}</td><td><strong>${escapeHtml(order.customerName || "Name not recorded")}</strong><small>${escapeHtml(order.phone)}</small></td><td>${escapeHtml(order.network)} · ${escapeHtml(order.size)}</td><td>GHS ${Number(order.priceGhs || 0).toFixed(2)}</td><td>${order.paymentPaid ? "Paid" : "Not paid"}</td><td><span class="status-pill ${escapeHtml(order.status)}">${escapeHtml(statusLabels[order.status] || order.status)}</span><small>${escapeHtml(order.deliveryStatus || "—")}</small>${order.deliveryMessage ? `<small>${escapeHtml(order.deliveryMessage)}</small>` : ""}<small>${escapeHtml(etaText(order))}</small></td><td><code>${escapeHtml(order.orderReference)}</code>${order.providerOrderReference ? `<small>Datamart: ${escapeHtml(order.providerOrderReference)}</small>` : ""}${order.providerTransactionReference ? `<small>Transaction: ${escapeHtml(order.providerTransactionReference)}</small>` : ""}</td></tr>`).join("");
+  document.getElementById("orders-body").innerHTML = data.orders.map((order) => `<tr><td>${formatDate(order.createdAt)}</td><td><strong>${escapeHtml(order.customerName || "Name not recorded")}</strong><small>${escapeHtml(order.phone)}</small></td><td>${escapeHtml(order.network)} · ${escapeHtml(order.size)}</td><td>GHS ${Number(order.priceGhs || 0).toFixed(2)}</td><td>${order.paymentPaid ? "Paid" : "Not paid"}</td><td><span class="status-pill ${escapeHtml(order.status)}">${escapeHtml(statusLabels[order.status] || order.status)}</span><small>${escapeHtml(order.deliveryStatus || "—")}</small>${order.deliveryMessage ? `<small>${escapeHtml(order.deliveryMessage)}</small>` : ""}<small>${escapeHtml(etaText(order))}</small></td><td><code>${escapeHtml(order.orderReference)}</code>${order.providerOrderReference ? `<small>Datamart: ${escapeHtml(order.providerOrderReference)}</small>` : ""}${order.providerTransactionReference ? `<small>Transaction: ${escapeHtml(order.providerTransactionReference)}</small>` : ""}</td><td>${markDeliveredButton(order)}</td></tr>`).join("");
   const deliveredNow = new Set(data.orders.filter((order) => order.delivered).map((order) => order.id));
   if (!firstOrderLoad) data.orders.filter((order) => order.delivered && !previousDelivered.has(order.id)).forEach(notifyDelivered);
   previousDelivered = deliveredNow;
