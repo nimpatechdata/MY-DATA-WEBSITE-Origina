@@ -40,6 +40,12 @@ app.get("/admin", (_req, res) => {
   res.sendFile(path.join(publicDir, "admin.html"));
 });
 
+// Friendly auth URLs. The sign-in and register forms live on the account page.
+app.get(["/signin", "/login"], (_req, res) => res.redirect(302, "/account.html"));
+app.get(["/register", "/signup"], (_req, res) => res.redirect(302, "/account.html#signup"));
+app.get("/forgot-password", (_req, res) => res.sendFile(path.join(publicDir, "forgot-password.html")));
+app.get("/reset-password", (_req, res) => res.sendFile(path.join(publicDir, "reset-password.html")));
+
 app.get("/success", (_req, res) => {
   res.sendFile(path.join(publicDir, "success.html"));
 });

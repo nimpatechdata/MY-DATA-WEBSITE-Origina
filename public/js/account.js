@@ -86,6 +86,8 @@ async function submitAccountForm(event, endpoint, messageId) {
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "Could not complete this request.");
     localStorage.setItem(customerSessionKey, JSON.stringify(result));
+    const destination = nextDestination();
+    if (destination) { window.location.href = destination; return; }
     showSignedIn(result.user);
   } catch (error) {
     setMessage(messageId, error.message);
@@ -99,6 +101,11 @@ signupTab.addEventListener("click", () => showTab("signup"));
 document.getElementById("signin-form").addEventListener("submit", (event) => submitAccountForm(event, "/api/customers/login", "signin-message"));
 document.getElementById("signup-form").addEventListener("submit", (event) => submitAccountForm(event, "/api/customers/signup", "signup-message"));
 document.getElementById("signout-button").addEventListener("click", () => { localStorage.removeItem(customerSessionKey); window.location.reload(); });
+
+function nextDestination() {
+  const next = new URLSearchParams(window.location.search).get("next") || "";
+  return next.startsWith("/") && !next.startsWith("//") ? next : null;
+}
 
 const existingSession = getCustomerSession();
 if (existingSession?.user) showSignedIn(existingSession.user);

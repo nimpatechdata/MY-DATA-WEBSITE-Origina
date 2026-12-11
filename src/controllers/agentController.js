@@ -3,6 +3,7 @@ const paymentService = require("../services/paymentService");
 const vtuService = require("../services/vtuService");
 const receiptService = require("../services/receiptService");
 const agentCatalog = require("../services/agentCatalog");
+const storeControl = require("../services/storeControl");
 const supabase = require("../services/supabaseClient");
 const {
   normalizeGhanaNumber,
@@ -389,6 +390,7 @@ const savePrice = safeHandler(async (req, res) => {
 
 const createOrder = safeHandler(async (req, res) => {
   const { admin, user } = await loadActiveAgent(req);
+  await storeControl.assertResellerStoreOpen(user.id);
   if (!paymentService.isConfigured()) throw httpError("Paystack checkout is not configured.", 503);
   const network = String(req.body?.network || "").toLowerCase();
   const sizeGb = Number(req.body?.sizeGb);

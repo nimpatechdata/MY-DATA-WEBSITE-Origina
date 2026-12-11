@@ -49,7 +49,15 @@ function normalizeCap(value) {
   return Number.isFinite(number) && number >= 0 ? number : null;
 }
 
-function normalizeSpinConfig(input = {}) {
+// With no saved config yet, Spin & Win is active with every prize tier open and no caps.
+const DEFAULT_SPIN_CONFIG = {
+  enabled: true,
+  dailyWinCap: null,
+  prizes: { "1gb": { enabled: true }, "2gb": { enabled: true }, "3gb": { enabled: true } }
+};
+
+function normalizeSpinConfig(input = null) {
+  if (!input || typeof input !== "object") input = DEFAULT_SPIN_CONFIG;
   const prizes = {};
   for (const id of PRIZE_IDS) {
     const prize = input.prizes?.[id] || {};

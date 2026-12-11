@@ -218,6 +218,91 @@
     }
   });
 
+  // ---- 4. Store open / closed + resellers ---------------------------------------
+  const storePanel = document.createElement("div");
+  storePanel.className = "panel store-control-panel";
+  storePanel.innerHTML = `
+    <div class="admin-table-tools"><h2>Store status</h2><button class="btn btn-ghost" type="button" data-store-refresh>Refresh</button></div>
+    <p class="lead">Closing the main store blocks new checkouts and shows a “Store Temporarily Closed” notice. Customers can still sign in and track existing orders.</p>
+    <div class="store-toggle-grid">
+      <label class="store-toggle"><input type="checkbox" id="store-main-open"> <span><strong>Main store</strong><small id="store-main-state"></small></span></label>
+      <label class="store-toggle"><input type="checkbox" id="store-agents-open"> <span><strong>All sub-agent stores</strong><small id="store-agents-state"></small></span></label>
+    </div>
+    <p class="error" id="store-error" role="status"></p>
+    <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Reseller</th><th>Phone</th><th>Account</th><th>Status</th><th>Store</th></tr></thead><tbody id="reseller-body"></tbody></table></div>`;
+  dashboard.appendChild(storePanel);
+
+  const resellerPanel = document.createElement("div");
+  resellerPanel.className = "panel free-reseller-panel";
+  resellerPanel.innerHTML = `
+    <h2>Create free reseller</h2>
+    <p class="lead">Creates a confirmed reseller account with the GH₵ 50 membership fee waived. Existing emails are refused so no password is overwritten.</p>
+    <form id="free-reseller-form" class="spin-config-form">
+      <label>Full name<input name="fullName" maxlength="90" required autocomplete="off"></label>
+      <label>Email address<input name="email" type="email" required autocomplete="off" placeholder="reseller@example.com"></label>
+      <label>Phone number<input name="phone" inputmode="tel" required autocomplete="off" placeholder="0241234567"></label>
+      <label>Password (at least 8 characters)<input name="password" type="password" minlength="8" required autocomplete="new-password" placeholder="Set a password"></label>
+      <p class="error" id="free-reseller-error" role="status"></p>
+      <button class="primary" type="submit">Create free reseller</button>
+    </form>`;
+  dashboard.appendChild(resellerPanel);
+  window.NimpatechPasswordToggle?.enhance(resellerPanel);
+
+  async function loadStore() {
+    const [state, resellers] = await Promise.all([api("/api/admin/store"), api("/api/admin/resellers")]);
+    const main = document.getElementById("store-main-open");
+    const agents = document.getElementById("store-agents-open");
+    main.checked = state.mainOpen;
+    agents.checked = state.agentStoresOpen;
+    document.getElementById("store-main-state").textContent = state.mainOpen ? "Open to customers" : "Closed — checkout disabled";
+    document.getElementById("store-agents-state").textContent = state.agentStoresOpen ? "All reseller stores open" : "All reseller stores closed";
+    document.getElementById("reseller-body").innerHTML = resellers.resellers.map((r) => `<tr><td><strong>${esc(r.fullName || "Reseller")}</strong><small>${esc(r.email || "")}</small></td><td>${esc(r.phone || "")}</td><td>${esc(r.source === "admin_grant" ? "Free (admin)" : "Paid membership")}</td><td>${esc(r.status)}</td><td><button class="btn btn-ghost" type="button" data-reseller-store="${esc(r.userId)}" data-open="${r.storeOpen ? "1" : "0"}" ${resellers.agentStoresOpen ? "" : "disabled title=\"Master switch is closed\""}>${r.storeOpen ? "Open · close" : "Closed · open"}</button></td></tr>`).join("") || '<tr><td colspan="5">No resellers yet.</td></tr>';
+  }
+
+  storePanel.addEventListener("change", async (event) => {
+    const target = event.target;
+    if (!["store-main-open", "store-agents-open"].includes(target.id)) return;
+    const body = target.id === "store-main-open" ? { mainOpen: target.checked } : { agentStoresOpen: target.checked };
+    try {
+      await api("/api/admin/store", { method: "PUT", body: JSON.stringify(body) });
+      await loadStore();
+    } catch (error) {
+      document.getElementById("store-error").textContent = error.message;
+      target.checked = !target.checked;
+    }
+  });
+
+  storePanel.addEventListener("click", async (event) => {
+    if (event.target.matches("[data-store-refresh]")) return loadStore().catch((error) => { document.getElementById("store-error").textContent = error.message; });
+    const button = event.target.closest("[data-reseller-store]");
+    if (!button || button.disabled) return;
+    try {
+      await api(`/api/admin/resellers/${encodeURIComponent(button.dataset.resellerStore)}/store`, { method: "PUT", body: JSON.stringify({ open: button.dataset.open !== "1" }) });
+      await loadStore();
+    } catch (error) {
+      document.getElementById("store-error").textContent = error.message;
+    }
+  });
+
+  document.getElementById("free-reseller-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.target;
+    const message = document.getElementById("free-reseller-error");
+    const button = form.querySelector("button[type=submit]");
+    button.disabled = true;
+    message.textContent = "Creating account…";
+    try {
+      const result = await api("/api/admin/create-reseller", { method: "POST", body: JSON.stringify(Object.fromEntries(new FormData(form))) });
+      message.textContent = `Free reseller created for ${result.email}. They can sign in at /agents.html now.`;
+      form.reset();
+      await loadStore();
+    } catch (error) {
+      message.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+
   // The dashboard is hidden until admin login, so load these panels once it is shown.
   let loaded = false;
   const loadWhenVisible = () => {
@@ -225,6 +310,7 @@
     loaded = true;
     loadSpin().catch((error) => { document.getElementById("spin-error").textContent = error.message; });
     loadBanners().catch((error) => { document.getElementById("banner-error").textContent = error.message; });
+    loadStore().catch((error) => { document.getElementById("store-error").textContent = error.message; });
   };
   new MutationObserver(loadWhenVisible).observe(dashboard, { attributes: true, attributeFilter: ["hidden"] });
   loadWhenVisible();

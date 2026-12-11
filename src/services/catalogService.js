@@ -27,7 +27,16 @@ async function getBundles() {
   } catch (error) {
     if (!String(error.message || "").toLowerCase().includes("storefront_bundle_prices")) console.error("Could not load bundle price overrides:", error.message);
   }
+  // Admin on/off switch per package. Missing entries default to available.
+  let availability = {};
+  try {
+    const { readSiteSettings } = require("../store/siteConfig");
+    availability = (await readSiteSettings()).bundleAvailability || {};
+  } catch (error) {
+    console.error("Could not load bundle availability:", error.message);
+  }
   for (const items of Object.values(bundles)) for (const item of items) {
+    item.available = availability[item.id] !== false;
     item.customerPriceGhs ??= item.priceGhs;
     item.resellerMinPriceGhs ??= item.priceGhs;
   }

@@ -45,11 +45,12 @@
             <span>Fast delivery updates</span>
             <span>Support available</span>
           </div>
-          <form id="signin-form" class="account-form">
+          <form id="signin-form" class="account-form auth-form">
             <label for="signin-email">Email address</label>
             <input id="signin-email" name="email" type="email" autocomplete="username" required />
             <label for="signin-password">Password</label>
-            <input id="signin-password" name="password" type="password" autocomplete="current-password" required />
+            <input id="signin-password" name="password" type="password" autocomplete="current-password" placeholder="Your password" required />
+            <a class="auth-link" href="/forgot-password">Forgot password?</a>
             <p class="account-message" id="signin-message" role="status"></p>
             <button class="account-primary" type="submit">Sign in</button>
           </form>
@@ -62,13 +63,13 @@
             <span>Saved profile</span>
             <span>Easy order tracking</span>
           </div>
-          <form id="signup-form" class="account-form">
+          <form id="signup-form" class="account-form auth-form">
             <label for="signup-name">Full name</label>
             <input id="signup-name" name="fullName" autocomplete="name" required maxlength="90" />
             <label for="signup-email">Email address</label>
             <input id="signup-email" name="email" type="email" autocomplete="email" required />
             <label for="signup-password">Password</label>
-            <input id="signup-password" name="password" type="password" autocomplete="new-password" minlength="8" required />
+            <input id="signup-password" name="password" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters" required />
             <p class="account-message" id="signup-message" role="status"></p>
             <button class="account-primary" type="submit">Create account</button>
           </form>
@@ -78,16 +79,18 @@
           <h2 id="signed-in-name">Welcome back</h2>
           <p class="account-intro" id="signed-in-email"></p>
           <div class="account-actions"><a class="account-primary" href="/checkout.html">Buy data</a><button class="account-secondary" id="signout-button" type="button">Sign out</button></div>
-          <section class="customer-orders" aria-labelledby="customer-orders-title"><h3 id="customer-orders-title">Recent Orders</h3><p class="account-intro">Only orders placed from this account are shown. Updates automatically.</p><div class="recent-orders-tools"><input id="recent-orders-search" type="search" placeholder="Search by phone number or reference" aria-label="Search your orders" autocomplete="off" /><div class="recent-orders-filters" role="group" aria-label="Filter by status"><button type="button" class="is-active" data-order-filter="all">All</button><button type="button" data-order-filter="pending">Pending</button><button type="button" data-order-filter="processing">Processing</button><button type="button" data-order-filter="delivered">Delivered</button><button type="button" data-order-filter="failed">Failed</button></div></div><p class="account-message" id="customer-orders-message" role="status"></p><div id="customer-orders-list"></div></section>
+          <section class="customer-orders" id="recent-orders" aria-labelledby="customer-orders-title"><h3 id="customer-orders-title">Recent Orders</h3><p class="account-intro">Only orders placed from this account are shown. Updates automatically.</p><div class="recent-orders-tools"><input id="recent-orders-search" type="search" placeholder="Search by phone number or reference" aria-label="Search your orders" autocomplete="off" /><div class="recent-orders-filters" role="group" aria-label="Filter by status"><button type="button" class="is-active" data-order-filter="all">All</button><button type="button" data-order-filter="pending">Pending</button><button type="button" data-order-filter="processing">Processing</button><button type="button" data-order-filter="delivered">Delivered</button><button type="button" data-order-filter="failed">Failed</button></div></div><p class="account-message" id="customer-orders-message" role="status"></p><div id="customer-orders-list"></div></section>
         </div>
         <p class="account-guest-link">Want to buy without an account? <a href="/checkout.html">Continue as guest</a></p>
       </section>
     </main>
     <script src="/js/delivery-ui.js" defer></script>
+    <script src="/js/password-toggle.js" defer></script>
     <script src="/js/account.js" defer></script>
     <script src="/js/site-banner.js" defer></script>
     <script src="/js/site-chrome.js" defer></script>
     <script src="/js/spin-widget.js" defer></script>
+    <script src="/js/customer-experience.js" defer></script>
     <script src="/js/theme.js" defer></script>
   </body>
 </html>

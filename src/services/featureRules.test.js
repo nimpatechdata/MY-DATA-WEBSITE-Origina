@@ -91,3 +91,19 @@ test("banners need content and a valid schedule", () => {
     endsAt: "2026-06-01T00:00:00Z"
   }), /end time/);
 });
+
+test("Spin & Win is active by default with every prize open", () => {
+  const config = spinService.normalizeSpinConfig(null);
+  assert.equal(config.enabled, true);
+  assert.equal(spinService.pickPrize(config, {}, () => 0), "1gb");
+});
+
+test("store and reseller storefronts are open by default", () => {
+  const storeControl = require("./storeControl");
+  const state = storeControl.normalize({});
+  assert.equal(state.mainOpen, true);
+  assert.equal(state.agentStoresOpen, true);
+  assert.deepEqual(state.closedResellers, {});
+  const closed = storeControl.normalize({ closedResellers: { "user-9": true } });
+  assert.equal(closed.closedResellers["user-9"], true);
+});

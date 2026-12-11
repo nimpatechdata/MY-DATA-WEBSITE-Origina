@@ -159,4 +159,29 @@ const spin = safeHandler(async (req, res) => {
   return res.status(201).json(await spinService.spin(customer));
 }, "Could not play Spin & Win.");
 
-module.exports = { signup, login, me, listOrders, spinStatus, spin };
+// Sends the reset email. Always answers the same way so it cannot reveal which emails have accounts.
+const forgotPassword = safeHandler(async (req, res) => {
+  const email = String(req.body?.email || "").trim().toLowerCase();
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    const origin = String(process.env.PUBLIC_SITE_URL || "").replace(/\/$/, "") || `${req.protocol}://${req.get("host")}`;
+    const { error } = await supabase.getAuthClient().auth.resetPasswordForEmail(email, { redirectTo: `${origin}/reset-password` });
+    if (error) console.error("Password reset email failed:", error.message);
+  }
+  res.json({ message: "If an account exists for that email, a reset link is on its way. Check your inbox and spam folder." });
+}, "Could not send the reset email.");
+
+// Called from the reset page with the access token from the emailed link.
+const resetPassword = safeHandler(async (req, res) => {
+  const token = String(req.body?.accessToken || "");
+  const password = String(req.body?.password || "");
+  if (!token) throw httpError("This reset link is invalid or has expired. Request a new one.", 400);
+  if (password.length < 8) throw httpError("Your password must be at least 8 characters.", 400);
+  const admin = supabase.getAdminClient();
+  const { data, error } = await admin.auth.getUser(token);
+  if (error || !data.user) throw httpError("This reset link is invalid or has expired. Request a new one.", 400);
+  const { error: updateError } = await admin.auth.admin.updateUserById(data.user.id, { password });
+  if (updateError) throw httpError("Could not update your password. Try again.", 400);
+  res.json({ message: "Your password has been updated. You can sign in now." });
+}, "Could not reset your password.");
+
+module.exports = { signup, login, me, listOrders, spinStatus, spin, forgotPassword, resetPassword };

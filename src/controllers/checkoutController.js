@@ -7,6 +7,7 @@ const paymentService = require("../services/paymentService");
 const vtuService = require("../services/vtuService");
 const receiptService = require("../services/receiptService");
 const { resolveCustomer } = require("../services/customerAuth");
+const storeControl = require("../services/storeControl");
 const {
   normalizeGhanaNumber,
   isValidGhanaMobile,
@@ -22,11 +23,12 @@ async function catalog() {
       color,
       prefixes
     })),
-    bundles: Object.fromEntries(Object.entries(currentBundles).map(([network, items]) => [network, items.map(({ id, size, validity, priceGhs, category, badge, alwaysInstant }) => ({
+    bundles: Object.fromEntries(Object.entries(currentBundles).map(([network, items]) => [network, items.map(({ id, size, validity, priceGhs, category, badge, alwaysInstant, available }) => ({
       id,
       size,
       validity,
       priceGhs,
+      available: available !== false,
       category: category || null,
       badge: badge || null,
       alwaysInstant: Boolean(alwaysInstant)
@@ -76,10 +78,15 @@ async function createCheckout(req, res) {
       return res.status(400).json({ error: "Choose MTN, Telecel, or AirtelTigo." });
     }
 
+    await storeControl.assertMainStoreOpen();
+
     const currentBundles = await catalogService.getBundles();
     const bundle = (currentBundles[network] || []).find((item) => item.id === bundleId);
     if (!bundle) {
       return res.status(400).json({ error: "Choose a valid bundle size." });
+    }
+    if (bundle.available === false) {
+      return res.status(400).json({ error: "That bundle is currently unavailable. Choose another size." });
     }
 
     const normalizedPhone = normalizeGhanaNumber(phone);
@@ -145,6 +152,7 @@ async function createCheckout(req, res) {
       payment
     });
   } catch (error) {
+    if (error.statusCode === 403) return res.status(403).json({ error: error.message });
     console.error("Checkout failed:", error.message);
     return res.status(500).json({ error: "Checkout failed. Please try again." });
   }
