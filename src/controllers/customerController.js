@@ -1,5 +1,8 @@
 const supabase = require("../services/supabaseClient");
 const orders = require("../store/orders");
+const spinService = require("../services/spinService");
+const { resolveCustomer } = require("../services/customerAuth");
+const { normalizeGhanaNumber, isValidGhanaMobile } = require("../utils/phone");
 
 function httpError(message, statusCode) {
   const error = new Error(message);
@@ -84,23 +87,33 @@ const me = safeHandler(async (req, res) => {
   res.json({ user: publicUser(data.user) });
 }, "Could not load your account.");
 
-const listOrders = safeHandler(async (req, res) => {
-  const token = getBearerToken(req);
-  if (!token) throw httpError("Sign in to continue.", 401);
-  const admin = supabase.getAdminClient();
-  const { data, error } = await admin.auth.getUser(token);
-  if (error || !data.user) throw httpError("Your session has expired. Please sign in again.", 401);
-  const allOrders = await orders.listOrders();
-  const customerEmail = String(data.user.email || "").toLowerCase();
-  const customerOrders = allOrders.filter((order) => String(order.email || "").toLowerCase() === customerEmail).map((order) => ({
+// Maps internal order statuses to the four badges customers see.
+function statusBadge(status) {
+  if (status === "delivered") return { key: "delivered", label: "Delivered" };
+  if (status === "delivery_failed") return { key: "failed", label: "Failed" };
+  if (["awaiting_payment", "payment_failed", "demo_pending"].includes(status)) return { key: "pending", label: "Pending" };
+  return { key: "processing", label: "Processing" };
+}
+
+// Only orders this account placed (or that were placed with its email) are visible.
+function ownedBy(order, customer) {
+  if (order.accountUserId && order.accountUserId === customer.id) return true;
+  return Boolean(customer.email) && String(order.accountEmail || order.email || "").toLowerCase() === customer.email;
+}
+
+function publicCustomerOrder(order) {
+  const badge = statusBadge(order.status);
+  return {
     id: order.id,
     reference: order.payment?.reference || order.id,
     status: order.status,
+    badge,
+    recipient: order.phone,
     network: order.networkName || order.network,
-    size: order.size,
+    package: order.size,
     validity: order.validity,
-    priceGhs: order.priceGhs,
-    phone: order.phone,
+    amountGhs: order.priceGhs,
+    alwaysInstant: Boolean(order.alwaysInstant),
     createdAt: order.createdAt,
     updatedAt: order.updatedAt,
     delivery: order.delivery ? {
@@ -111,8 +124,39 @@ const listOrders = safeHandler(async (req, res) => {
       deliveredAt: order.delivery.deliveredAt || null,
       message: order.delivery.message || null
     } : null
-  }));
-  return res.json({ orders: customerOrders });
+  };
+}
+
+const listOrders = safeHandler(async (req, res) => {
+  const customer = await resolveCustomer(req);
+  if (!customer) throw httpError("Your session has expired. Please sign in again.", 401);
+
+  // Optional lookup inside the customer's own orders: a reference/ID or a phone number.
+  const query = String(req.query?.q || "").trim();
+  const queryPhone = normalizeGhanaNumber(query);
+  const allOrders = await orders.listOrders();
+  let customerOrders = allOrders.filter((order) => ownedBy(order, customer));
+  if (query) {
+    const needle = query.toLowerCase();
+    customerOrders = customerOrders.filter((order) =>
+      String(order.payment?.reference || "").toLowerCase().includes(needle) ||
+      String(order.id).toLowerCase().includes(needle) ||
+      (isValidGhanaMobile(queryPhone) && normalizeGhanaNumber(order.phone) === queryPhone)
+    );
+  }
+  return res.json({ orders: customerOrders.slice(0, 100).map(publicCustomerOrder) });
 }, "Could not load your orders.");
 
-module.exports = { signup, login, me, listOrders };
+const spinStatus = safeHandler(async (req, res) => {
+  const customer = await resolveCustomer(req);
+  if (!customer) throw httpError("Sign in to play Spin & Win.", 401);
+  return res.json(await spinService.getSpinStatus(customer));
+}, "Could not load Spin & Win.");
+
+const spin = safeHandler(async (req, res) => {
+  const customer = await resolveCustomer(req);
+  if (!customer) throw httpError("Sign in to play Spin & Win.", 401);
+  return res.status(201).json(await spinService.spin(customer));
+}, "Could not play Spin & Win.");
+
+module.exports = { signup, login, me, listOrders, spinStatus, spin };

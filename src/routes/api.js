@@ -8,6 +8,7 @@ const trackingController = require("../controllers/trackingController");
 const siteUpdatesController = require("../controllers/siteUpdatesController");
 const analyticsController = require("../controllers/analyticsController");
 const blogController = require("../controllers/blogController");
+const adminFeaturesController = require("../controllers/adminFeaturesController");
 const deliverySpeedService = require("../services/deliverySpeedService");
 
 const router = express.Router();
@@ -41,6 +42,7 @@ router.get("/site-settings", safeRoute(adminController.siteSettings));
 router.get("/site-updates", safeRoute(siteUpdatesController.getSiteUpdates));
 router.post("/analytics/visit", safeRoute(analyticsController.recordVisit));
 router.get("/blog", safeRoute(blogController.listPublished));
+router.get("/site-banners", safeRoute(adminFeaturesController.publicBanners));
 
 router.post("/checkout", safeRoute(checkoutController.createCheckout));
 router.post("/orders/track", safeRoute(checkoutController.trackOrders));
@@ -62,6 +64,8 @@ router.post("/customers/signup", safeRoute(customerController.signup));
 router.post("/customers/login", safeRoute(customerController.login));
 router.get("/customers/me", safeRoute(customerController.me));
 router.get("/customers/orders", safeRoute(customerController.listOrders));
+router.get("/customers/spin", safeRoute(customerController.spinStatus));
+router.post("/customers/spin", safeRoute(customerController.spin));
 
 router.post("/webhooks/payment", safeRoute(webhookController.handlePaymentWebhook));
 router.post("/webhooks/vtu", safeRoute(webhookController.handleVtuWebhook));
@@ -85,5 +89,15 @@ router.get("/admin/blog", adminController.requireAdmin, safeRoute(blogController
 router.post("/admin/blog", adminController.requireAdmin, safeRoute(blogController.create));
 router.put("/admin/blog/:id", adminController.requireAdmin, safeRoute(blogController.update));
 router.delete("/admin/blog/:id", adminController.requireAdmin, safeRoute(blogController.remove));
+router.post("/admin/orders/:id/mark-delivered", adminController.requireAdmin, safeRoute(adminFeaturesController.markDelivered));
+router.get("/admin/orders/audit", adminController.requireAdmin, safeRoute(adminFeaturesController.listOrderAudit));
+router.get("/admin/spin", adminController.requireAdmin, safeRoute(adminFeaturesController.getSpin));
+router.put("/admin/spin", adminController.requireAdmin, safeRoute(adminFeaturesController.saveSpin));
+router.put("/admin/spin/:id/claimed", adminController.requireAdmin, safeRoute(adminFeaturesController.claimSpin));
+router.get("/admin/banners", adminController.requireAdmin, safeRoute(adminFeaturesController.getBanners));
+router.post("/admin/banners", adminController.requireAdmin, safeRoute(adminFeaturesController.saveBanner));
+router.post("/admin/banners/upload", adminController.requireAdmin, safeRoute(adminFeaturesController.uploadBanner));
+router.put("/admin/banners/order", adminController.requireAdmin, safeRoute(adminFeaturesController.reorderBanners));
+router.delete("/admin/banners/:id", adminController.requireAdmin, safeRoute(adminFeaturesController.removeBanner));
 
 module.exports = router;

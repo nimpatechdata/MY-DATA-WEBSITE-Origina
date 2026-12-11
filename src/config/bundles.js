@@ -45,6 +45,18 @@ const bundles = {
   ]
 };
 
+// Mashup category: the 890MB pack is always instant (never queued for manual review).
+// Price is a placeholder; set the real price from the admin Prices panel.
+bundles.mtn.push({
+  id: "mtn-mashup-890mb",
+  size: "890MB",
+  validity: "3 months",
+  priceGhs: 9.9,
+  category: "mashup",
+  badge: "Always Instant",
+  alwaysInstant: true
+});
+
 for (const networkBundles of Object.values(bundles)) {
   for (const bundle of networkBundles) bundle.validity = "Unlimited";
 }

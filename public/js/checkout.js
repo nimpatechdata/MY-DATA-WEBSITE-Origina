@@ -62,7 +62,7 @@ function markSelectedBundle() {
 }
 
 function openPurchaseDialog(network, bundle) {
-  summary.textContent = `${network.name} · ${bundle.size} · GHS ${Number(bundle.priceGhs).toFixed(2)}`;
+  summary.textContent = `${network.name} · ${bundle.size} · GHS ${Number(bundle.priceGhs).toFixed(2)}${bundle.alwaysInstant ? " · Always Instant" : ""}`;
   errorEl.textContent = "";
   errorEl.dataset.phoneError = "";
   setPayingState(false);
@@ -104,7 +104,14 @@ function renderBundles() {
     const cta = document.createElement("span");
     cta.className = "mtn-pick__cta";
     cta.textContent = "Buy this bundle";
-    card.append(label, size, price, eta, cta);
+    if (bundle.alwaysInstant) {
+      const badge = document.createElement("span");
+      badge.className = "always-instant";
+      badge.textContent = bundle.badge || "Always Instant";
+      card.append(label, size, badge, price, eta, cta);
+    } else {
+      card.append(label, size, price, eta, cta);
+    }
     bundleBox.appendChild(card);
   });
 
