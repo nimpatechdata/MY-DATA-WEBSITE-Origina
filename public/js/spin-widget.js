@@ -134,6 +134,8 @@
     launcher.type = "button";
     launcher.setAttribute("aria-haspopup", "dialog");
     launcher.addEventListener("click", open);
+    // The navigation drawer opens the same modal through this event.
+    window.addEventListener("nimpatech:open-spin", open);
     document.body.appendChild(launcher);
     // Quietly check whether a spin is unlocked so the launcher can highlight it.
     loadStatus().then((status) => { if (status.unlocked) launcher.classList.add("is-unlocked"); }).catch(() => {});

@@ -93,7 +93,7 @@
   bannerPanel.className = "panel banner-admin-panel";
   bannerPanel.innerHTML = `
     <div class="admin-table-tools"><h2>Top scrolling banner</h2><button class="btn btn-ghost" type="button" data-banner-new>New banner</button></div>
-    <p class="lead">Shown in a scrolling bar at the top of the storefront. Images: PNG, JPEG or WebP, up to 2 MB. Scheduling and pausing are per banner.</p>
+    <p class="lead">Shown in a scrolling bar at the top of the storefront. Any photo up to 10 MB works (JPEG, PNG, WebP, GIF, HEIC, SVG). Large files are compressed in your browser. Scheduling and pausing are per banner.</p>
     <div id="banner-list"></div>
     <form id="banner-form" class="banner-form">
       <input type="hidden" name="id">
@@ -101,7 +101,7 @@
       <label>Caption<input name="caption" maxlength="240"></label>
       <label>Product promo label (e.g. “890MB · Always Instant”)<input name="promoLabel" maxlength="60"></label>
       <label>Click link (https:// or a page like /checkout.html)<input name="linkUrl" maxlength="400"></label>
-      <label>Image<input name="image" type="file" accept="image/png,image/jpeg,image/webp"></label>
+      <label>Image<input name="image" type="file" accept="image/*,.heic,.heif,.avif"></label>
       <label>Starts (optional)<input name="startsAt" type="datetime-local"></label>
       <label>Ends (optional)<input name="endsAt" type="datetime-local"></label>
       <label class="check"><input name="enabled" type="checkbox" checked> Enabled</label>
@@ -187,13 +187,9 @@
       let imageUrl;
       const file = form.elements.image.files[0];
       if (file) {
-        if (file.size > 2 * 1024 * 1024) throw new Error("Banner images must be 2 MB or smaller.");
-        const dataUrl = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result);
-          reader.onerror = () => reject(new Error("Could not read that image."));
-          reader.readAsDataURL(file);
-        });
+        message.textContent = "Preparing image…";
+        const dataUrl = await window.NimpatechPrepareImage(file);
+        message.textContent = "Uploading image…";
         imageUrl = (await api("/api/admin/banners/upload", { method: "POST", body: JSON.stringify({ dataUrl }) })).imageUrl;
       }
       const body = {
@@ -236,7 +232,7 @@
   resellerPanel.className = "panel free-reseller-panel";
   resellerPanel.innerHTML = `
     <h2>Create free reseller</h2>
-    <p class="lead">Creates a confirmed reseller account with the GH₵ 50 membership fee waived. Existing emails are refused so no password is overwritten.</p>
+    <p class="lead">Creates a confirmed reseller account with the registration fee waived. Existing emails are refused so no password is overwritten.</p>
     <form id="free-reseller-form" class="spin-config-form">
       <label>Full name<input name="fullName" maxlength="90" required autocomplete="off"></label>
       <label>Email address<input name="email" type="email" required autocomplete="off" placeholder="reseller@example.com"></label>

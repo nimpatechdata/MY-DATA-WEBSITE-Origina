@@ -44,6 +44,7 @@ router.get("/site-updates", safeRoute(siteUpdatesController.getSiteUpdates));
 router.post("/analytics/visit", safeRoute(analyticsController.recordVisit));
 router.get("/blog", safeRoute(blogController.listPublished));
 router.get("/site-banners", safeRoute(adminFeaturesController.publicBanners));
+router.get("/site-notifications", safeRoute(adminFeaturesController.publicNotifications));
 router.get("/store-status", safeRoute(adminStoreController.publicStoreStatus));
 
 router.post("/checkout", safeRoute(checkoutController.createCheckout));
@@ -103,6 +104,9 @@ router.post("/admin/banners", adminController.requireAdmin, safeRoute(adminFeatu
 router.post("/admin/banners/upload", adminController.requireAdmin, safeRoute(adminFeaturesController.uploadBanner));
 router.put("/admin/banners/order", adminController.requireAdmin, safeRoute(adminFeaturesController.reorderBanners));
 router.delete("/admin/banners/:id", adminController.requireAdmin, safeRoute(adminFeaturesController.removeBanner));
+router.get("/admin/notifications", adminController.requireAdmin, safeRoute(adminFeaturesController.listNotifications));
+router.post("/admin/notifications", adminController.requireAdmin, safeRoute(adminFeaturesController.saveNotification));
+router.delete("/admin/notifications/:id", adminController.requireAdmin, safeRoute(adminFeaturesController.removeNotification));
 router.get("/admin/store", adminController.requireAdmin, safeRoute(adminStoreController.getStoreControl));
 router.put("/admin/store", adminController.requireAdmin, safeRoute(adminStoreController.saveStoreControl));
 router.put("/admin/bundles/:id/availability", adminController.requireAdmin, safeRoute(adminStoreController.setBundleAvailability));

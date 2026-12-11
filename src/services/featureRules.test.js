@@ -107,3 +107,19 @@ test("store and reseller storefronts are open by default", () => {
   const closed = storeControl.normalize({ closedResellers: { "user-9": true } });
   assert.equal(closed.closedResellers["user-9"], true);
 });
+
+test("announcements need a title and fall back to safe levels and audiences", () => {
+  const notifications = require("./notificationService");
+  assert.throws(() => notifications.normalizeNotification({ title: "   " }), /title/);
+  const saved = notifications.normalizeNotification({ title: "Network delay", level: "purple", audience: "everyone" });
+  assert.equal(saved.level, "info");
+  assert.equal(saved.audience, "all");
+  assert.equal(saved.active, true);
+  assert.ok(saved.id);
+});
+
+test("banner uploads reject non-image payloads before any storage call", async () => {
+  const bannerService = require("./bannerService");
+  await assert.rejects(bannerService.uploadBannerImage("data:text/html;base64,PGgxPmhpPC9oMT4="), /Upload a photo/);
+  await assert.rejects(bannerService.uploadBannerImage("data:image/svg+xml;base64,PHN2Zy8+"), /Upload a photo/);
+});

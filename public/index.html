@@ -22,6 +22,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script src="/js/color-mode.js"></script>
     <link rel="stylesheet" href="/css/styles.css" />
     <link rel="stylesheet" href="/css/modern.css" />
     <link rel="stylesheet" href="/css/features.css" />
@@ -84,6 +85,23 @@
           <span class="mtn-picks__badge">All networks</span>
         </div>
         <div class="home-network-tabs" id="home-network-tabs" role="tablist" aria-label="Choose your network"></div>
+        <nav class="category-bars" aria-label="Product categories">
+          <a class="category-bar category-bar--instant" href="/checkout.html?category=always-instant">
+            <span class="category-bar__icon" aria-hidden="true">⚡</span>
+            <span class="category-bar__text"><strong>890MB Pack</strong><small>Fast delivery from DataMart</small></span>
+            <em class="category-bar__badge">Always Instant</em>
+          </a>
+          <a class="category-bar category-bar--mashup" href="/checkout.html?category=mashup">
+            <span class="category-bar__icon" aria-hidden="true">◈</span>
+            <span class="category-bar__text"><strong>Mashup Bundles</strong><small>Size, validity and price at a glance</small></span>
+            <em class="category-bar__badge">Mashup</em>
+          </a>
+          <span class="category-bar category-bar--soon" aria-disabled="true">
+            <span class="category-bar__icon" aria-hidden="true">✓</span>
+            <span class="category-bar__text"><strong>Result Checkers</strong><small>WAEC, BECE, WASSCE and CSSPS</small></span>
+            <em class="category-bar__badge">Coming soon</em>
+          </span>
+        </nav>
         <div class="home-speed-strip" aria-label="Live delivery speed by network">
           <span class="speed-badge network-mtn" data-speed-network="mtn">⚡ Avg. Delivery: 1–3 mins</span>
           <span class="speed-badge network-telecel" data-speed-network="telecel">⚡ Avg. Delivery: 1–3 mins</span>
@@ -293,6 +311,8 @@
     <script src="/js/order-activity.js" defer></script>
     <script src="/js/site-banner.js" defer></script>
     <script src="/js/site-chrome.js" defer></script>
+    <script src="/js/nav-drawer.js" defer></script>
+    <script src="/js/notification-bar.js" defer></script>
     <script src="/js/spin-widget.js" defer></script>
     <script src="/js/customer-experience.js" defer></script>
     <script src="/js/support-widget.js" defer></script>
