@@ -11,7 +11,11 @@ async function readSiteSettings() {
     .select("site_settings")
     .eq("id", "singleton")
     .maybeSingle();
-  if (error) throw error;
+  if (error) {
+    // Table not created yet: behave as "no saved settings" so features use their defaults.
+    if (["42P01", "PGRST205"].includes(error.code)) return {};
+    throw error;
+  }
   return data?.site_settings || {};
 }
 
