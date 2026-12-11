@@ -41,8 +41,16 @@
         const select = document.querySelector(".theme-switcher select");
         if (select) select.value = settings.theme;
       }
-      document.querySelectorAll(".logo, .dashboard-brand, .agent-result-brand").forEach((element) => { if (settings.siteName) element.textContent = settings.siteName; });
+      // Only replace the brand text where there is no logo image, so the logo is never wiped.
+      document.querySelectorAll(".logo, .dashboard-brand, .agent-result-brand").forEach((element) => {
+        if (settings.siteName && !element.querySelector("img")) element.textContent = settings.siteName;
+      });
       if (settings.siteName) document.title = document.title.replace(/NImpatech[^·]*/, settings.siteName);
+      // Admin-editable hero copy. A blank headline keeps the time-of-day greeting.
+      const heroTitle = document.getElementById("welcome-title");
+      if (heroTitle && settings.heroHeadline) heroTitle.textContent = settings.heroHeadline;
+      const heroSubtext = document.querySelector(".welcome-description");
+      if (heroSubtext && settings.heroSubtext) heroSubtext.textContent = settings.heroSubtext;
     })
     .catch(() => {});
 

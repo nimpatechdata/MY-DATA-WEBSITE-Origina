@@ -13,10 +13,7 @@
 
   const menuToggle = document.getElementById("menu-toggle");
   const headerActions = menuToggle?.closest(".header-actions");
-  if (menuToggle && window.location.pathname === "/") {
-    menuToggle.textContent = "More";
-    menuToggle.setAttribute("aria-label", "Show more site options");
-  }
+  // The ☰ button and its drawer are handled by nav-drawer.js.
   if (!menuToggle || !headerActions) {
     const backButton = document.createElement("button");
     backButton.className = "site-back-button";
@@ -61,14 +58,6 @@
   if (customerAccountLink && customerSession?.user?.name) {
     customerAccountLink.textContent = `Hi, ${customerSession.user.name.split(" ")[0]}`;
     customerAccountLink.href = "/account.html";
-  }
-
-  if (menuToggle && dashboardNav) {
-    menuToggle.addEventListener("click", () => {
-      const open = dashboardNav.classList.toggle("is-open");
-      menuToggle.setAttribute("aria-expanded", String(open));
-      if (window.location.pathname === "/") menuToggle.textContent = open ? "Close" : "More";
-    });
   }
 
   const homepageMore = document.getElementById("homepage-more");

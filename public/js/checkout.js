@@ -6,6 +6,18 @@ const state = {
 const params = new URLSearchParams(window.location.search);
 const requestedNetwork = params.get("network");
 const requestedBundle = params.get("bundle");
+// Category links from the homepage and drawer: "always-instant" (890MB pack) or "mashup".
+const requestedCategory = params.get("category");
+
+function bundleMatchesCategory(bundle) {
+  if (requestedCategory === "always-instant") return Boolean(bundle.alwaysInstant);
+  if (requestedCategory === "mashup") return bundle.category === "mashup" && !bundle.alwaysInstant;
+  return true;
+}
+
+function visibleBundles(network) {
+  return (state.catalog?.bundles[network] || []).filter(bundleMatchesCategory);
+}
 
 const networkBox = document.getElementById("network-choices");
 const bundleBox = document.getElementById("bundle-choices");
@@ -41,7 +53,7 @@ function renderNetworks() {
     button.addEventListener("click", () => {
       if (state.network === network.id) return;
       state.network = network.id;
-      const availableBundles = state.catalog.bundles[state.network] || [];
+      const availableBundles = visibleBundles(state.network);
       state.bundleId = availableBundles[0]?.id || null;
       renderNetworks();
       renderBundles();
@@ -72,7 +84,7 @@ function openPurchaseDialog(network, bundle) {
 
 function renderBundles() {
   const network = currentNetwork();
-  const bundles = state.catalog.bundles[state.network] || [];
+  const bundles = visibleBundles(state.network);
   bundleBox.replaceChildren();
   bundleBox.dataset.network = state.network;
   picker.dataset.network = state.network;
@@ -171,7 +183,12 @@ async function loadCatalog() {
   if (!response.ok) throw new Error("Could not load bundles. Please refresh and try again.");
   state.catalog = await response.json();
   if (requestedNetwork && state.catalog.bundles[requestedNetwork]) state.network = requestedNetwork;
-  const availableBundles = state.catalog.bundles[state.network] || [];
+  if (requestedCategory) {
+    // Jump to the first network that has bundles in the requested category.
+    const match = state.catalog.networks.find((network) => visibleBundles(network.id).length);
+    if (match && !visibleBundles(state.network).length) state.network = match.id;
+  }
+  const availableBundles = visibleBundles(state.network);
   state.bundleId = availableBundles.some((bundle) => bundle.id === requestedBundle)
     ? requestedBundle
     : availableBundles[0]?.id || null;

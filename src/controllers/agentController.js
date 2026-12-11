@@ -2,6 +2,7 @@ const crypto = require("crypto");
 const paymentService = require("../services/paymentService");
 const vtuService = require("../services/vtuService");
 const receiptService = require("../services/receiptService");
+const { readSiteSettings } = require("../store/siteConfig");
 const agentCatalog = require("../services/agentCatalog");
 const storeControl = require("../services/storeControl");
 const supabase = require("../services/supabaseClient");
@@ -12,6 +13,18 @@ const {
 } = require("../utils/phone");
 
 const MEMBERSHIP_FEE_GHS = 50;
+
+// Admins can change the registration fee in site settings. The amount is stored on each payment row,
+// so a fee change never affects a payment that is already in progress.
+async function currentMembershipFee() {
+  try {
+    const settings = await readSiteSettings();
+    const fee = Number(settings?.site_settings?.membershipFeeGhs);
+    return Number.isFinite(fee) && fee >= 0 ? fee : MEMBERSHIP_FEE_GHS;
+  } catch (_error) {
+    return MEMBERSHIP_FEE_GHS;
+  }
+}
 
 async function sendMembershipReceipt(admin, membership, reference) {
   if (membership.receipt_sent_at) return { sent: true, status: "sent" };
@@ -31,8 +44,8 @@ async function sendMembershipReceipt(admin, membership, reference) {
       email: authData.user.email,
       phone: profile.phone,
       networkName: "NImpatech",
-      size: "GHS 50 membership",
-      priceGhs: MEMBERSHIP_FEE_GHS,
+      size: `GHS ${Number(membership.amount) || MEMBERSHIP_FEE_GHS} membership`,
+      priceGhs: Number(membership.amount) || MEMBERSHIP_FEE_GHS,
       status: "delivered"
     });
     if (result.sent) {
@@ -242,9 +255,9 @@ const confirmMembership = safeHandler(async (req, res) => {
     const verification = await paymentService.verifyPayment(
       reference,
       reference,
-      MEMBERSHIP_FEE_GHS
+      Number(membership.amount) || MEMBERSHIP_FEE_GHS
     );
-    if (!verification.paid) throw httpError("The GHS 50 membership payment is not confirmed yet.", 402);
+    if (!verification.paid) throw httpError("The membership payment is not confirmed yet.", 402);
 
     const { error: activationError } = await admin.rpc("activate_agent_membership", {
       p_reference: reference
@@ -288,11 +301,12 @@ const retryMembership = safeHandler(async (req, res) => {
   if (profile.membership_status === "suspended") throw httpError("This sub-agent account is suspended. Contact support.", 403);
   if (!paymentService.isConfigured()) throw httpError("Paystack checkout is not configured.", 503);
 
+  const fee = await currentMembershipFee();
   const reference = `join_${crypto.randomUUID()}`;
   const { error: insertError } = await admin.from("agent_membership_payments").insert({
     user_id: user.id,
     paystack_reference: reference,
-    amount: MEMBERSHIP_FEE_GHS,
+    amount: fee,
     status: "pending"
   });
   if (insertError) throw insertError;
@@ -301,7 +315,7 @@ const retryMembership = safeHandler(async (req, res) => {
     const payment = await paymentService.initializePayment({
       id: reference,
       email: user.email,
-      priceGhs: MEMBERSHIP_FEE_GHS,
+      priceGhs: fee,
       callbackUrl: makeCallbackUrl("/agent-membership-success.html", { reference }),
       metadata: { purpose: "sub_agent_membership", userId: user.id }
     });

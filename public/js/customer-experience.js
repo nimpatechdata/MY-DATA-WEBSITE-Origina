@@ -65,13 +65,15 @@
   }
 
   // Main store closed: show a notice and stop new checkouts. Existing orders stay visible.
-  function applyStoreStatus(status) {
+  function applyStoreStatus(status, closedMessage) {
     if (status.mainOpen) return;
     const main = document.querySelector("main") || document.body;
     const notice = document.createElement("section");
     notice.className = "store-closed-notice";
     notice.setAttribute("role", "status");
-    notice.innerHTML = "<strong>Store Temporarily Closed</strong><span>New bundle purchases are paused. You can still sign in and track existing orders.</span>";
+    const message = closedMessage || "New bundle purchases are paused. You can still sign in and track existing orders.";
+    notice.innerHTML = "<strong>Store Temporarily Closed</strong><span></span>";
+    notice.querySelector("span").textContent = `${message}${closedMessage ? " You can still sign in and track existing orders." : ""}`;
     main.prepend(notice);
     document.querySelectorAll('button[data-bundle-id], .mtn-pick, #pay-btn, button[type="submit"][form="checkout-buy-form"]').forEach((control) => {
       control.disabled = true;
@@ -82,8 +84,10 @@
   const user = session()?.user;
   if (user) renderGreeting(user);
   guardTrackLinks();
-  fetch("/api/store-status", { headers: { Accept: "application/json" } })
-    .then((response) => (response.ok ? response.json() : { mainOpen: true }))
-    .then(applyStoreStatus)
+  Promise.all([
+    fetch("/api/store-status", { headers: { Accept: "application/json" } }).then((response) => (response.ok ? response.json() : { mainOpen: true })),
+    fetch("/api/site-settings").then((response) => (response.ok ? response.json() : {})).catch(() => ({}))
+  ])
+    .then(([status, settings]) => applyStoreStatus(status, settings.closedStoreMessage || ""))
     .catch(() => {});
 })();

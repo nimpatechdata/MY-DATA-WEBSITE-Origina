@@ -2,6 +2,7 @@ const supabase = require("../services/supabaseClient");
 const orders = require("../store/orders");
 const spinService = require("../services/spinService");
 const bannerService = require("../services/bannerService");
+const notificationService = require("../services/notificationService");
 
 const AUDIT_TABLE = "storefront_order_audit";
 
@@ -175,7 +176,45 @@ async function publicBanners(_req, res) {
   }
 }
 
+async function listNotifications(_req, res) {
+  try {
+    return res.json({ notifications: await notificationService.listNotifications() });
+  } catch (error) {
+    return errorResponse(res, error, "Could not load announcements.");
+  }
+}
+
+async function saveNotification(req, res) {
+  try {
+    return res.json({ notification: await notificationService.saveNotification(req.body || {}) });
+  } catch (error) {
+    return errorResponse(res, error, "Could not save the announcement.");
+  }
+}
+
+async function removeNotification(req, res) {
+  try {
+    return res.json({ notifications: await notificationService.deleteNotification(String(req.params.id)) });
+  } catch (error) {
+    return errorResponse(res, error, "Could not delete the announcement.");
+  }
+}
+
+async function publicNotifications(_req, res) {
+  try {
+    const items = await notificationService.listActiveNotifications();
+    return res.json({ notifications: items.map(({ id, title, message, level, audience }) => ({ id, title, message, level, audience })) });
+  } catch (error) {
+    console.error("Notification listing failed:", error.message);
+    return res.json({ notifications: [] });
+  }
+}
+
 module.exports = {
+  listNotifications,
+  saveNotification,
+  removeNotification,
+  publicNotifications,
   MARKABLE_STATUSES,
   markDeliveredBlocker,
   markDelivered,

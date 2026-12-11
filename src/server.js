@@ -16,8 +16,9 @@ const jsonBody = express.json({
     req.rawBody = buffer.toString("utf8");
   }
 });
-// Banner uploads arrive as base64 data URLs (2 MB image is about 2.7 MB of JSON).
-const bannerUploadBody = express.json({ limit: "3mb" });
+// Banner uploads arrive as base64 data URLs. The browser compresses them to under 3 MB first,
+// which keeps the JSON body under Vercel's ~4.5 MB request limit.
+const bannerUploadBody = express.json({ limit: "4mb" });
 app.use((req, res, next) => (req.path === "/api/admin/banners/upload" ? bannerUploadBody(req, res, next) : jsonBody(req, res, next)));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(publicDir));
