@@ -32,6 +32,19 @@ function publicUser(user) {
   };
 }
 
+function sessionPayload(session, user) {
+  return {
+    accessToken: session.access_token,
+    refreshToken: session.refresh_token,
+    expiresAt: session.expires_at,
+    user: publicUser(user)
+  };
+}
+
+function isEmailTaken(error) {
+  return error?.code === "email_exists" || error?.status === 422 || /already (been )?registered|already exists/i.test(error?.message || "");
+}
+
 function getBearerToken(req) {
   const authorization = req.get("authorization") || "";
   return authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
@@ -52,16 +65,21 @@ const signup = safeHandler(async (req, res) => {
     email_confirm: true,
     user_metadata: { full_name: name, account_type: "customer" }
   });
-  if (userError) throw httpError(userError.message, 400);
+  if (userError) {
+    // Existing account: the client sends the user to Sign In with the email filled in.
+    if (isEmailTaken(userError)) {
+      return res.status(409).json({ error: "This email is already registered. Redirecting you to Sign In...", code: "email_exists", email });
+    }
+    throw httpError(userError.message, 400);
+  }
 
   const auth = supabase.getAuthClient();
   const { data, error } = await auth.auth.signInWithPassword({ email, password });
-  if (error || !data.session) throw httpError("Your account was created. Please sign in.", 201);
-  res.status(201).json({
-    accessToken: data.session.access_token,
-    expiresAt: data.session.expires_at,
-    user: publicUser(userData.user)
-  });
+  if (error || !data.session) {
+    // The account exists, so do not show an error that suggests it failed: sign-in is the next step.
+    return res.status(200).json({ created: true, email, error: "Your account was created. Please sign in." });
+  }
+  res.status(201).json(sessionPayload(data.session, userData.user));
 }, "Could not create your customer account.");
 
 const login = safeHandler(async (req, res) => {
@@ -71,12 +89,18 @@ const login = safeHandler(async (req, res) => {
   const auth = supabase.getAuthClient();
   const { data, error } = await auth.auth.signInWithPassword({ email, password });
   if (error || !data.session) throw httpError("Email or password is incorrect.", 401);
-  res.json({
-    accessToken: data.session.access_token,
-    expiresAt: data.session.expires_at,
-    user: publicUser(data.user)
-  });
+  res.json(sessionPayload(data.session, data.user));
 }, "Could not sign you in.");
+
+// Exchanges the refresh token for a new access token so a signed-in customer stays signed in
+// until they press Sign Out. Returns 401 only when the refresh token itself is no longer valid.
+const refresh = safeHandler(async (req, res) => {
+  const refreshToken = String(req.body?.refreshToken || "");
+  if (!refreshToken) throw httpError("Sign in to continue.", 401);
+  const { data, error } = await supabase.getAuthClient().auth.refreshSession({ refresh_token: refreshToken });
+  if (error || !data?.session) throw httpError("Your session has expired. Please sign in again.", 401);
+  res.json(sessionPayload(data.session, data.user));
+}, "Could not refresh your session.");
 
 const me = safeHandler(async (req, res) => {
   const token = getBearerToken(req);
@@ -165,7 +189,13 @@ const forgotPassword = safeHandler(async (req, res) => {
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     const origin = String(process.env.PUBLIC_SITE_URL || "").replace(/\/$/, "") || `${req.protocol}://${req.get("host")}`;
     const { error } = await supabase.getAuthClient().auth.resetPasswordForEmail(email, { redirectTo: `${origin}/reset-password` });
-    if (error) console.error("Password reset email failed:", error.message);
+    if (error) {
+      console.error("Password reset email failed:", error.status, error.message);
+      // Rate limits are the one failure the customer can act on, so say so.
+      if (error.status === 429 || /rate limit|too many/i.test(error.message || "")) {
+        throw httpError("Too many reset emails were requested. Wait a few minutes, then try again.", 429);
+      }
+    }
   }
   res.json({ message: "If an account exists for that email, a reset link is on its way. Check your inbox and spam folder." });
 }, "Could not send the reset email.");
@@ -184,4 +214,4 @@ const resetPassword = safeHandler(async (req, res) => {
   res.json({ message: "Your password has been updated. You can sign in now." });
 }, "Could not reset your password.");
 
-module.exports = { signup, login, me, listOrders, spinStatus, spin, forgotPassword, resetPassword };
+module.exports = { signup, login, refresh, me, listOrders, spinStatus, spin, forgotPassword, resetPassword };

@@ -65,6 +65,7 @@ router.post("/agents/orders/confirm", safeRoute(agentController.confirmOrder));
 
 router.post("/customers/signup", safeRoute(customerController.signup));
 router.post("/customers/login", safeRoute(customerController.login));
+router.post("/customers/refresh", safeRoute(customerController.refresh));
 router.post("/customers/forgot-password", safeRoute(customerController.forgotPassword));
 router.post("/customers/reset-password", safeRoute(customerController.resetPassword));
 router.get("/customers/me", safeRoute(customerController.me));

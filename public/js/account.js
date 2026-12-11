@@ -1,4 +1,5 @@
 const customerSessionKey = "nimpatech-customer-session";
+const Session = window.NimpatechCustomerSession;
 const signinPanel = document.getElementById("signin-panel");
 const signupPanel = document.getElementById("signup-panel");
 const signedInPanel = document.getElementById("signed-in-panel");
@@ -6,7 +7,7 @@ const signinTab = document.getElementById("signin-tab");
 const signupTab = document.getElementById("signup-tab");
 
 function getCustomerSession() {
-  try { return JSON.parse(localStorage.getItem(customerSessionKey) || "null"); } catch { return null; }
+  return Session.getSession();
 }
 
 function setMessage(id, message, success = false) {
@@ -54,10 +55,10 @@ function renderCustomerOrders() {
 }
 let recentSearchTimer = null;
 async function loadCustomerOrders() {
-  const session = getCustomerSession();
-  if (!session?.accessToken) return;
+  if (!getCustomerSession()?.accessToken) return;
   const query = document.getElementById("recent-orders-search")?.value.trim() || "";
-  const response = await fetch(`/api/customers/orders${query ? `?q=${encodeURIComponent(query)}` : ""}`, { headers: { Authorization: `Bearer ${session.accessToken}`, Accept: "application/json" } });
+  const response = await Session.authFetch(`/api/customers/orders${query ? `?q=${encodeURIComponent(query)}` : ""}`);
+  if (!response) return;
   const result = await response.json().catch(() => ({}));
   if (!response.ok) { document.getElementById("customer-orders-message").textContent = result.error || "Could not load your orders."; return; }
   document.getElementById("customer-orders-message").textContent = "";
@@ -82,10 +83,27 @@ async function submitAccountForm(event, endpoint, messageId) {
   submit.disabled = true;
   setMessage(messageId, "Working...");
   try {
-    const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.fromEntries(new FormData(form))) });
-    const result = await response.json();
+    const body = Object.fromEntries(new FormData(form));
+    const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const result = await response.json().catch(() => ({}));
+    // Email already registered: send them to Sign In with the email filled in.
+    if (response.status === 409 && result.code === "email_exists") {
+      setMessage(messageId, result.error);
+      showTab("signin");
+      document.getElementById("signin-email").value = result.email || body.email || "";
+      document.getElementById("signin-password").focus();
+      setMessage("signin-message", "This email already has an account. Enter your password to sign in.", true);
+      return;
+    }
     if (!response.ok) throw new Error(result.error || "Could not complete this request.");
-    localStorage.setItem(customerSessionKey, JSON.stringify(result));
+    // Account created but not signed in yet: continue to Sign In with the email filled in.
+    if (result.created) {
+      showTab("signin");
+      document.getElementById("signin-email").value = result.email || body.email || "";
+      setMessage("signin-message", "Your account is ready. Enter your password to sign in.", true);
+      return;
+    }
+    Session.saveSession(result);
     const destination = nextDestination();
     if (destination) { window.location.href = destination; return; }
     showSignedIn(result.user);
@@ -100,7 +118,7 @@ signinTab.addEventListener("click", () => showTab("signin"));
 signupTab.addEventListener("click", () => showTab("signup"));
 document.getElementById("signin-form").addEventListener("submit", (event) => submitAccountForm(event, "/api/customers/login", "signin-message"));
 document.getElementById("signup-form").addEventListener("submit", (event) => submitAccountForm(event, "/api/customers/signup", "signup-message"));
-document.getElementById("signout-button").addEventListener("click", () => { localStorage.removeItem(customerSessionKey); window.location.reload(); });
+document.getElementById("signout-button").addEventListener("click", () => { Session.clearSession(); window.location.reload(); });
 
 function nextDestination() {
   const next = new URLSearchParams(window.location.search).get("next") || "";

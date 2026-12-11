@@ -84,8 +84,15 @@
     spinButton.disabled = false;
   }
 
+  // Uses the shared session helper so an expired access token is refreshed before the spin request.
+  function customerFetch(method) {
+    if (window.NimpatechCustomerSession) return window.NimpatechCustomerSession.authFetch("/api/customers/spin", { method });
+    return fetch("/api/customers/spin", { method, headers: { Authorization: `Bearer ${token()}` } });
+  }
+
   async function loadStatus() {
-    const response = await fetch("/api/customers/spin", { headers: { Authorization: `Bearer ${token()}` } });
+    const response = await customerFetch("GET");
+    if (!response) throw new Error("Sign in to play Spin & Win.");
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "Could not load Spin & Win.");
     if (!wheel) buildUi(data.wheel || []);
@@ -99,7 +106,8 @@
     spinButton.disabled = true;
     resultLine.textContent = "";
     try {
-      const response = await fetch("/api/customers/spin", { method: "POST", headers: { Authorization: `Bearer ${token()}` } });
+      const response = await customerFetch("POST");
+      if (!response) throw new Error("Sign in to play Spin & Win.");
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Could not spin right now.");
       // Land the chosen segment under the pointer, with a few full turns first.
