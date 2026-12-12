@@ -184,6 +184,15 @@ const spin = safeHandler(async (req, res) => {
   return res.status(201).json(await spinService.spin(customer));
 }, "Could not play Spin & Win.");
 
+// Address used in reset links. On the live site, a localhost value is ignored so links never point at a developer's computer.
+function publicSiteUrl(req) {
+  const configured = String(process.env.PUBLIC_SITE_URL || "").replace(/\/$/, "");
+  const onLiveSite = process.env.NODE_ENV === "production";
+  if (configured && !(onLiveSite && /localhost|127\.0\.0\.1/.test(configured))) return configured;
+  // Vercel serves HTTPS, but the app does not trust proxy headers, so use https on the live site.
+  return `${onLiveSite ? "https" : req.protocol}://${req.get("host")}`;
+}
+
 // Creates a one-time recovery link with Supabase and emails it through Resend.
 // Always answers the same way so it cannot reveal which emails have accounts.
 const forgotPassword = safeHandler(async (req, res) => {
@@ -192,7 +201,7 @@ const forgotPassword = safeHandler(async (req, res) => {
     if (!resendService.isConfigured()) {
       throw httpError("Password reset email is not configured. Add RESEND_API_KEY and RESEND_FROM in Vercel.", 503);
     }
-    const origin = String(process.env.PUBLIC_SITE_URL || "").replace(/\/$/, "") || `${req.protocol}://${req.get("host")}`;
+    const origin = publicSiteUrl(req);
     const { data, error } = await supabase.getAdminClient().auth.admin.generateLink({
       type: "recovery",
       email,
