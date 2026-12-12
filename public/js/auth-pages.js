@@ -31,13 +31,8 @@
   }
 
   if (resetForm) {
-    // Supabase puts the recovery token in the URL fragment: #access_token=...&type=recovery
-    const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-    const accessToken = params.get("access_token");
-    const isRecovery = params.get("type") === "recovery";
-    if (!accessToken || !isRecovery) {
-      document.getElementById("reset-invalid").hidden = false;
-    } else {
+    const invalid = () => { document.getElementById("reset-invalid").hidden = false; };
+    const showResetForm = (accessToken) => {
       resetForm.hidden = false;
       resetForm.addEventListener("submit", async (event) => {
         event.preventDefault();
@@ -62,6 +57,22 @@
           button.disabled = false;
         }
       });
+    };
+
+    const query = new URLSearchParams(window.location.search);
+    const tokenHash = query.get("token_hash");
+    if (tokenHash) {
+      // Emailed link: the server checks the token, then the form appears.
+      window.history.replaceState(null, "", "/reset-password");
+      post("/api/customers/verify-recovery", { tokenHash })
+        .then((data) => showResetForm(data.accessToken))
+        .catch(invalid);
+    } else {
+      // Older links put the token in the URL fragment.
+      const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+      const accessToken = params.get("access_token");
+      if (accessToken && params.get("type") === "recovery") showResetForm(accessToken);
+      else invalid();
     }
   }
 })();

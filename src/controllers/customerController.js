@@ -202,16 +202,13 @@ const forgotPassword = safeHandler(async (req, res) => {
       throw httpError("Password reset email is not configured. Add RESEND_API_KEY and RESEND_FROM in Vercel.", 503);
     }
     const origin = publicSiteUrl(req);
-    const { data, error } = await supabase.getAdminClient().auth.admin.generateLink({
-      type: "recovery",
-      email,
-      options: { redirectTo: `${origin}/reset-password` }
-    });
+    const { data, error } = await supabase.getAdminClient().auth.admin.generateLink({ type: "recovery", email });
     // Unknown emails also end up here. Log it, but answer the same way.
     if (error) {
       console.error("Password reset link not created:", error.status, error.message);
-    } else if (data?.properties?.action_link) {
-      const link = data.properties.action_link;
+    } else if (data?.properties?.hashed_token) {
+      // The link goes to our own reset page, which verifies the token itself. Supabase's redirect settings are not used.
+      const link = `${origin}/reset-password?token_hash=${encodeURIComponent(data.properties.hashed_token)}&type=recovery`;
       try {
         await resendService.sendEmail({
           to: email,
@@ -231,6 +228,15 @@ const forgotPassword = safeHandler(async (req, res) => {
   res.json({ message: "If an account exists for that email, a reset link is on its way. Check your inbox and spam folder." });
 }, "Could not send the reset email.");
 
+// Called by the reset page with the token hash from the emailed link. Returns a short-lived access token for resetPassword.
+const verifyRecovery = safeHandler(async (req, res) => {
+  const tokenHash = String(req.body?.tokenHash || "");
+  if (!tokenHash) throw httpError("This reset link is invalid or has expired. Request a new one.", 400);
+  const { data, error } = await supabase.getAuthClient().auth.verifyOtp({ token_hash: tokenHash, type: "recovery" });
+  if (error || !data?.session?.access_token) throw httpError("This reset link is invalid or has expired. Request a new one.", 400);
+  res.json({ accessToken: data.session.access_token });
+}, "Could not check your reset link.");
+
 // Called from the reset page with the access token from the emailed link.
 const resetPassword = safeHandler(async (req, res) => {
   const token = String(req.body?.accessToken || "");
@@ -245,4 +251,4 @@ const resetPassword = safeHandler(async (req, res) => {
   res.json({ message: "Your password has been updated. You can sign in now." });
 }, "Could not reset your password.");
 
-module.exports = { signup, login, refresh, me, listOrders, spinStatus, spin, forgotPassword, resetPassword };
+module.exports = { signup, login, refresh, me, listOrders, spinStatus, spin, forgotPassword, verifyRecovery, resetPassword };
