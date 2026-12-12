@@ -1,6 +1,7 @@
 const supabase = require("../services/supabaseClient");
 const orders = require("../store/orders");
 const spinService = require("../services/spinService");
+const resendService = require("../services/resendService");
 const { resolveCustomer } = require("../services/customerAuth");
 const { normalizeGhanaNumber, isValidGhanaMobile } = require("../utils/phone");
 
@@ -183,17 +184,38 @@ const spin = safeHandler(async (req, res) => {
   return res.status(201).json(await spinService.spin(customer));
 }, "Could not play Spin & Win.");
 
-// Sends the reset email. Always answers the same way so it cannot reveal which emails have accounts.
+// Creates a one-time recovery link with Supabase and emails it through Resend.
+// Always answers the same way so it cannot reveal which emails have accounts.
 const forgotPassword = safeHandler(async (req, res) => {
   const email = String(req.body?.email || "").trim().toLowerCase();
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!resendService.isConfigured()) {
+      throw httpError("Password reset email is not configured. Add RESEND_API_KEY and RESEND_FROM in Vercel.", 503);
+    }
     const origin = String(process.env.PUBLIC_SITE_URL || "").replace(/\/$/, "") || `${req.protocol}://${req.get("host")}`;
-    const { error } = await supabase.getAuthClient().auth.resetPasswordForEmail(email, { redirectTo: `${origin}/reset-password` });
+    const { data, error } = await supabase.getAdminClient().auth.admin.generateLink({
+      type: "recovery",
+      email,
+      options: { redirectTo: `${origin}/reset-password` }
+    });
+    // Unknown emails also end up here. Log it, but answer the same way.
     if (error) {
-      console.error("Password reset email failed:", error.status, error.message);
-      // Rate limits are the one failure the customer can act on, so say so.
-      if (error.status === 429 || /rate limit|too many/i.test(error.message || "")) {
-        throw httpError("Too many reset emails were requested. Wait a few minutes, then try again.", 429);
+      console.error("Password reset link not created:", error.status, error.message);
+    } else if (data?.properties?.action_link) {
+      const link = data.properties.action_link;
+      try {
+        await resendService.sendEmail({
+          to: email,
+          subject: "Reset your NImpatech password",
+          text: `Reset your NImpatech password\n\nUse this link to choose a new password. It can only be used once:\n${link}\n\nIf you did not ask for this, ignore this email. Your password will not change.`,
+          html: `<!doctype html><html><body style="margin:0;padding:24px;background:#f2f4f7;font-family:Arial,sans-serif;color:#182840"><main style="max-width:560px;margin:auto;padding:28px;background:#fff;border:1px solid #e4e9ef;border-radius:10px"><h1 style="margin:0 0 12px;font-size:22px">Reset your password</h1><p style="color:#64748b">Use the button below to choose a new NImpatech password. The link can only be used once.</p><p><a href="${resendService.escapeHtml(link)}" style="display:inline-block;padding:12px 18px;background:#f4c400;color:#182840;text-decoration:none;border-radius:8px;font-weight:700">Choose a new password</a></p><p style="color:#64748b;font-size:12px">If you did not ask for this, ignore this email. Your password will not change.</p></main></body></html>`
+        });
+      } catch (sendError) {
+        console.error("Password reset email failed:", sendError.statusCode, sendError.message);
+        // Rate limits are the one failure the customer can act on, so say so.
+        if (sendError.statusCode === 429) {
+          throw httpError("Too many reset emails were requested. Wait a few minutes, then try again.", 429);
+        }
       }
     }
   }
