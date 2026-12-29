@@ -55,28 +55,17 @@
         <button class="rs-tab" type="button" role="tab" aria-label="Buy Data" aria-selected="false" data-view="pricing"><span aria-hidden="true">◇</span><span>Buy Data</span></button>
         <button class="rs-tab" type="button" role="tab" aria-label="Orders" aria-selected="false" data-view="orders"><span aria-hidden="true">▤</span><span>Orders</span></button>
         <button class="rs-tab" type="button" role="tab" aria-label="Wallet" aria-selected="false" data-view="payouts"><span aria-hidden="true">＄</span><span>Wallet</span></button>
-        <button class="rs-tab rs-tab--desktop-only" type="button" role="tab" aria-label="Store settings" aria-selected="false" data-view="storefront"><span aria-hidden="true">⌘</span><span>Store</span></button>
+        <button class="rs-tab rs-tab--desktop-only" type="button" role="tab" aria-label="Store settings" aria-selected="false" data-view="storefront" id="tab-storefront"><span aria-hidden="true">⌘</span><span>Store</span></button>
         <button class="rs-tab rs-tab--desktop-only" type="button" role="tab" aria-label="Sub-agents" aria-selected="false" data-view="network" id="tab-network" hidden><span aria-hidden="true">♧</span><span>Sub-agents</span></button>
         <div class="rs-mobile-menu-wrap">
           <button class="rs-tab rs-mobile-menu-toggle" type="button" id="mobile-menu-toggle" aria-pressed="false" aria-expanded="false" aria-controls="mobile-menu-panel"><span aria-hidden="true">☰</span><span>Menu</span></button>
           <div class="rs-mobile-menu-panel" id="mobile-menu-panel" hidden>
             <button type="button" data-menu-view="storefront"><span aria-hidden="true">⌘</span> Store settings</button>
             <button type="button" data-menu-view="network" id="mobile-network-link" hidden><span aria-hidden="true">♧</span> My Sub-Agents</button>
-            <a class="rs-mobile-parent-link" id="mobile-parent-store-link" href="#" target="_blank" rel="noopener" hidden><span aria-hidden="true">↗</span><span id="mobile-parent-store-name">Parent reseller store</span></a>
-            <a class="rs-mobile-parent-link" id="mobile-parent-support-link" href="#" target="_blank" rel="noopener" hidden><span aria-hidden="true">☏</span><span id="mobile-parent-support-label">Parent reseller support</span></a>
             <button type="button" id="mobile-signout"><span aria-hidden="true">↪</span> Sign out</button>
           </div>
         </div>
       </nav>
-      <aside class="rs-parent-card" id="parent-reseller-card" aria-label="Your reseller support" hidden>
-        <p class="rs-eyebrow">Your reseller</p>
-        <div class="rs-parent-card__identity">
-          <span class="rs-parent-card__logo" id="parent-reseller-mark" aria-hidden="true">R</span>
-          <div><strong id="parent-reseller-name"></strong><small id="parent-reseller-owner"></small></div>
-        </div>
-        <a class="rs-parent-card__link" id="parent-store-link" href="#" target="_blank" rel="noopener">Open reseller store</a>
-        <a class="rs-parent-card__support" id="parent-support-link" href="#" target="_blank" rel="noopener" hidden>WhatsApp support <strong id="parent-support-number"></strong></a>
-      </aside>
       </div>
       <div class="rs-content">
       <section class="rs-panel" id="view-overview" data-view-panel="overview">
