@@ -262,7 +262,10 @@ function publicSiteUrl(req) {
 // Always answers the same way so it cannot reveal which emails have accounts.
 const forgotPassword = safeHandler(async (req, res) => {
   const email = String(req.body?.email || "").trim().toLowerCase();
-  const returnTo = req.body?.returnTo === "/agents.html#login" ? "/agents.html#login" : null;
+  const requestedReturnTo = String(req.body?.returnTo || "");
+  const isAgentPortalReturn = requestedReturnTo === "/agents.html#login";
+  const isStoreLoginReturn = /^\/store\/[a-z0-9][a-z0-9-]{1,38}[a-z0-9]\?agentLogin=1$/.test(requestedReturnTo);
+  const returnTo = isAgentPortalReturn || isStoreLoginReturn ? requestedReturnTo : null;
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     if (!resendService.isConfigured()) {
       throw httpError("Password reset email is not configured. Add RESEND_API_KEY and RESEND_FROM in Vercel.", 503);

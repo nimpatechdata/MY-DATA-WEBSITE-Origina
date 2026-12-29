@@ -137,10 +137,12 @@
         <label class="rs-field"><span>Password</span><input name="password" type="password" autocomplete="current-password" required /></label>
         <p class="rs-message" id="agent-login-message" role="status"></p>
         <button class="rs-btn rs-btn--primary rs-btn--block" type="submit" id="agent-login-submit">Sign in</button>
+        <a class="rs-agent-forgot-link" id="agent-login-forgot" href="/forgot-password">Forgot your password?</a>
         <button class="rs-btn rs-btn--block" type="button" id="agent-login-retry" hidden>Continue registration payment</button>
       </form>
     </dialog>
 
     <script src="/js/store.js" defer></script>
+    <script src="/js/password-toggle.js" defer></script>
   </body>
 </html>

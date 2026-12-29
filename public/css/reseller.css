@@ -201,6 +201,7 @@ html[data-mode] body {
 .rs-message.is-error { color: var(--rs-danger); }
 .rs-message.is-success { color: var(--rs-profit); }
 .rs-message.is-info { color: var(--rs-info); }
+.rs-agent-forgot-link { display: block; margin: -4px 0 12px; color: var(--rs-ink); font-size: 13px; font-weight: 700; text-align: right; text-decoration: underline; text-underline-offset: 2px; }
 
 .rs-switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 600; }
 .rs-switch input { position: absolute; opacity: 0; pointer-events: none; }

@@ -3,15 +3,16 @@
   const forgotForm = document.getElementById("forgot-form");
   const resetForm = document.getElementById("reset-form");
   const requestedReturnTo = new URLSearchParams(window.location.search).get("returnTo");
-  const authReturnTo = requestedReturnTo === "/agents.html#login" ? requestedReturnTo : "/account.html";
+  const isAgentStoreReturn = /^\/store\/[a-z0-9][a-z0-9-]{1,38}[a-z0-9]\?agentLogin=1$/.test(requestedReturnTo || "");
+  const authReturnTo = requestedReturnTo === "/agents.html#login" || isAgentStoreReturn ? requestedReturnTo : "/account.html";
 
   const returnLink = document.getElementById("auth-return-link");
-  if (returnLink && authReturnTo === "/agents.html#login") {
+  if (returnLink && authReturnTo !== "/account.html") {
     returnLink.href = authReturnTo;
     returnLink.textContent = "Back to reseller sign in";
   }
   const requestLink = document.getElementById("reset-request-link");
-  if (requestLink && authReturnTo === "/agents.html#login") {
+  if (requestLink && authReturnTo !== "/account.html") {
     requestLink.href = `/forgot-password?returnTo=${encodeURIComponent(authReturnTo)}`;
     requestLink.textContent = "Request another reseller password reset link";
   }
@@ -33,7 +34,7 @@
       try {
         const data = await post("/api/customers/forgot-password", {
           email: forgotForm.elements.email.value,
-          ...(authReturnTo === "/agents.html#login" ? { returnTo: authReturnTo } : {})
+          ...(authReturnTo !== "/account.html" ? { returnTo: authReturnTo } : {})
         });
         message.textContent = data.message;
         message.classList.add("is-success");

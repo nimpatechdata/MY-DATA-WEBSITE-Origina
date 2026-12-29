@@ -115,6 +115,8 @@ function setStoreIdentity() {
   $("agent-login-store-label").textContent = `${store.name} reseller access`;
   $("login-store-name").textContent = store.name;
   $("login-store-logo").replaceChildren(store.logoUrl ? makeLogo(`${store.name} logo`) : document.createTextNode(mark));
+  const loginReturnTo = `/store/${encodeURIComponent(storeSlug)}?agentLogin=1`;
+  $("agent-login-forgot").href = `/forgot-password?returnTo=${encodeURIComponent(loginReturnTo)}`;
   const fee = Number(store.recruitFeeGhs || 0);
   $("signup-fee").textContent = fee === 0 ? "Registration is free. Your reseller storefront activates right away." : `One-time registration fee: ${money.format(fee)}.`;
 }
@@ -371,8 +373,11 @@ async function loadStore() {
     $("store-announce").hidden = !state.store.announcement;
     $("store-announce").textContent = state.store.announcement || "";
     setStoreIdentity();
-    if (new URLSearchParams(window.location.search).get("join") === "1" && Number(state.store.tier) === 1) {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("join") === "1" && Number(state.store.tier) === 1) {
       $("agent-signup-dialog").showModal();
+    } else if (params.get("agentLogin") === "1" && Number(state.store.tier) === 1) {
+      openAgentLogin();
     }
     if (state.store.whatsapp) {
       const fab = $("whatsapp-fab");
