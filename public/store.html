@@ -22,7 +22,7 @@
         <span class="rs-header__spacer"></span>
         <div class="header-actions">
           <button class="rs-mode-toggle rs-store-mode-toggle" id="store-mode-toggle" type="button" aria-label="Switch color theme" title="Switch color theme">◐</button>
-          <a class="rs-header__link rs-agent-login-link" id="agent-login-header" href="/agents.html#login" hidden>Sign in</a>
+          <button class="rs-agent-login-link" id="agent-login-header" type="button" hidden>Reseller sign in</button>
           <button class="rs-btn rs-btn--small rs-btn--primary" type="button" id="become-agent-header" hidden>Become a Reseller / Agent</button>
         </div>
       </div>
@@ -81,7 +81,7 @@
         <p class="rs-empty" id="store-empty" hidden>Nothing is priced in this store yet. Check back soon.</p>
       </section>
 
-      <footer class="rs-store-footer" id="store-footer"><strong id="footer-store-name"></strong><p id="footer-bio" hidden></p><a id="footer-whatsapp" href="#" hidden></a><button class="rs-btn rs-btn--primary" type="button" id="become-agent-footer" hidden>Become a Reseller / Agent</button><a class="rs-agent-login-footer" id="agent-login-footer" href="/agents.html#login" hidden>Already registered? Sign in to your reseller dashboard</a></footer>
+      <footer class="rs-store-footer" id="store-footer"><strong id="footer-store-name"></strong><p id="footer-bio" hidden></p><a id="footer-whatsapp" href="#" hidden></a><button class="rs-btn rs-btn--primary" type="button" id="become-agent-footer" hidden>Become a Reseller / Agent</button><button class="rs-agent-login-footer" id="agent-login-footer" type="button" hidden>Already registered? Sign in to your reseller dashboard</button></footer>
     </main>
 
     <a class="rs-floating-whatsapp" id="whatsapp-fab" href="#" target="_blank" rel="noopener" hidden aria-label="Chat with the store on WhatsApp">
@@ -123,6 +123,21 @@
         <label class="rs-field"><span>Password</span><input name="password" type="password" autocomplete="new-password" minlength="8" required /></label>
         <p class="rs-message" id="agent-signup-message" role="status"></p>
         <button class="rs-btn rs-btn--primary rs-btn--block" id="agent-signup-submit" type="submit">Continue to payment</button>
+      </form>
+    </dialog>
+
+    <dialog class="rs-modal" id="agent-login-dialog" aria-labelledby="agent-login-title">
+      <form class="rs-modal__card" id="agent-login-form">
+        <button class="rs-modal__close" type="button" id="agent-login-close" aria-label="Close">×</button>
+        <p class="rs-eyebrow" id="agent-login-store-label">Reseller access</p>
+        <h2 id="agent-login-title">Sign in to your reseller store</h2>
+        <div class="rs-signup-brand"><span class="rs-signup-brand__logo" id="login-store-logo" aria-hidden="true">S</span><strong id="login-store-name"></strong></div>
+        <p class="rs-muted">Sign in with the email and password you used when registering through this reseller.</p>
+        <label class="rs-field" style="margin-top:14px"><span>Email</span><input name="email" type="email" autocomplete="username" required /></label>
+        <label class="rs-field"><span>Password</span><input name="password" type="password" autocomplete="current-password" required /></label>
+        <p class="rs-message" id="agent-login-message" role="status"></p>
+        <button class="rs-btn rs-btn--primary rs-btn--block" type="submit" id="agent-login-submit">Sign in</button>
+        <button class="rs-btn rs-btn--block" type="button" id="agent-login-retry" hidden>Continue registration payment</button>
       </form>
     </dialog>
 

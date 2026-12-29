@@ -112,6 +112,9 @@ function setStoreIdentity() {
   $("signup-store-label").textContent = `Join ${store.name}`;
   $("signup-store-name").textContent = store.name;
   $("signup-store-logo").replaceChildren(store.logoUrl ? makeLogo(`${store.name} logo`) : document.createTextNode(mark));
+  $("agent-login-store-label").textContent = `${store.name} reseller access`;
+  $("login-store-name").textContent = store.name;
+  $("login-store-logo").replaceChildren(store.logoUrl ? makeLogo(`${store.name} logo`) : document.createTextNode(mark));
   const fee = Number(store.recruitFeeGhs || 0);
   $("signup-fee").textContent = fee === 0 ? "Registration is free. Your reseller storefront activates right away." : `One-time registration fee: ${money.format(fee)}.`;
 }
@@ -284,9 +287,10 @@ async function confirmReturnedMembership() {
     const token = sessionStorage.getItem("nimpatech-agent-token");
     if (token) window.setTimeout(() => window.location.assign("/agent-dashboard.html"), 900);
     else {
-      const link = node("a", "rs-btn rs-btn--primary", "Sign in to your dashboard");
-      link.href = "/agents.html#login";
-      $("payment-order").replaceChildren(link);
+      const button = node("button", "rs-btn rs-btn--primary", "Sign in to your dashboard");
+      button.type = "button";
+      button.addEventListener("click", openAgentLogin);
+      $("payment-order").replaceChildren(button);
     }
   } catch (error) {
     $("payment-title").textContent = "Payment still being confirmed";
@@ -302,6 +306,29 @@ async function loginAgent(email, password) {
   const result = await api("/api/agents/login", { method: "POST", body: JSON.stringify({ email, password }) });
   sessionStorage.setItem("nimpatech-agent-token", result.accessToken);
   return result;
+}
+
+async function submitAgentLogin(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = $("agent-login-submit");
+  button.disabled = true;
+  $("agent-login-retry").hidden = true;
+  setMessage("agent-login-message", "", "info");
+  try {
+    const result = await loginAgent(form.elements.email.value.trim(), form.elements.password.value);
+    if (result.membershipPending) {
+      setMessage("agent-login-message", "Your reseller registration still needs payment confirmation.", "info");
+      $("agent-login-retry").hidden = false;
+      return;
+    }
+    $("agent-login-dialog").close();
+    window.location.assign("/agent-dashboard.html");
+  } catch (error) {
+    setMessage("agent-login-message", error.message);
+  } finally {
+    button.disabled = false;
+  }
 }
 
 async function submitAgentSignup(event) {
@@ -322,7 +349,8 @@ async function submitAgentSignup(event) {
     try { await loginAgent(fields.email, fields.password); } catch (_error) { /* Account registration and payment can continue; sign-in remains available after activation. */ }
     if (result.activated) {
       $("agent-signup-dialog").close();
-      window.location.assign(sessionStorage.getItem("nimpatech-agent-token") ? "/agent-dashboard.html" : "/agents.html#login");
+      if (sessionStorage.getItem("nimpatech-agent-token")) window.location.assign("/agent-dashboard.html");
+      else openAgentLogin();
       return;
     }
     window.location.assign(result.authorizationUrl);
@@ -372,6 +400,32 @@ $("buy-dialog").addEventListener("click", (event) => { if (event.target === even
 $("buy-form").addEventListener("submit", submitCheckout);
 $("become-agent-header").addEventListener("click", () => $("agent-signup-dialog").showModal());
 $("become-agent-footer").addEventListener("click", () => $("agent-signup-dialog").showModal());
+const openAgentLogin = () => {
+  $("agent-login-form").reset();
+  $("agent-login-retry").hidden = true;
+  setMessage("agent-login-message", "", "info");
+  $("agent-login-dialog").showModal();
+};
+$("agent-login-header").addEventListener("click", openAgentLogin);
+$("agent-login-footer").addEventListener("click", openAgentLogin);
+$("agent-login-close").addEventListener("click", () => $("agent-login-dialog").close());
+$("agent-login-dialog").addEventListener("click", (event) => { if (event.target === event.currentTarget) event.currentTarget.close(); });
+$("agent-login-form").addEventListener("submit", submitAgentLogin);
+$("agent-login-retry").addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    const result = await api("/api/agents/membership/retry", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${sessionStorage.getItem("nimpatech-agent-token")}` },
+      body: JSON.stringify({})
+    });
+    window.location.assign(result.authorizationUrl);
+  } catch (error) {
+    setMessage("agent-login-message", error.message);
+    button.disabled = false;
+  }
+});
 $("agent-signup-close").addEventListener("click", () => $("agent-signup-dialog").close());
 $("agent-signup-dialog").addEventListener("click", (event) => { if (event.target === event.currentTarget) event.currentTarget.close(); });
 $("agent-signup-form").addEventListener("submit", submitAgentSignup);
