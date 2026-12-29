@@ -62,10 +62,21 @@
           <div class="rs-mobile-menu-panel" id="mobile-menu-panel" hidden>
             <button type="button" data-menu-view="storefront"><span aria-hidden="true">⌘</span> Store settings</button>
             <button type="button" data-menu-view="network" id="mobile-network-link" hidden><span aria-hidden="true">♧</span> My Sub-Agents</button>
+            <a class="rs-mobile-parent-link" id="mobile-parent-store-link" href="#" target="_blank" rel="noopener" hidden><span aria-hidden="true">↗</span><span id="mobile-parent-store-name">Main account store</span></a>
+            <a class="rs-mobile-parent-link" id="mobile-parent-support-link" href="#" target="_blank" rel="noopener" hidden><span aria-hidden="true">☏</span><span id="mobile-parent-support-label">Main account support</span></a>
             <button type="button" id="mobile-signout"><span aria-hidden="true">↪</span> Sign out</button>
           </div>
         </div>
       </nav>
+      <aside class="rs-parent-card" id="parent-reseller-card" aria-label="Main account details" hidden>
+        <p class="rs-eyebrow">Main account</p>
+        <div class="rs-parent-card__identity">
+          <span class="rs-parent-card__logo" id="parent-reseller-mark" aria-hidden="true">M</span>
+          <div><strong id="parent-reseller-name"></strong><small id="parent-reseller-owner"></small></div>
+        </div>
+        <a class="rs-parent-card__link" id="parent-store-link" href="#" target="_blank" rel="noopener">Open main account store</a>
+        <a class="rs-parent-card__support" id="parent-support-link" href="#" target="_blank" rel="noopener" hidden>WhatsApp support <strong id="parent-support-number"></strong></a>
+      </aside>
       </div>
       <div class="rs-content">
       <section class="rs-panel" id="view-overview" data-view-panel="overview">

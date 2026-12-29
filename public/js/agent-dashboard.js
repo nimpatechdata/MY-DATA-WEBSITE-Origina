@@ -116,8 +116,28 @@ function renderParentReseller(data) {
   }
 
   const parentName = parentReseller?.storeName || "Main account";
+  const ownerName = parentReseller?.fullName || "";
   const storeUrl = parentReseller?.storeUrl || "";
+  const digits = String(parentReseller?.storeWhatsapp || "").replace(/\D/g, "");
   const mark = String(parentName).trim().match(/[A-Za-z0-9]/)?.[0].toUpperCase() || "R";
+  $("parent-reseller-card").hidden = false;
+  $("parent-reseller-name").textContent = parentName;
+  $("parent-reseller-owner").textContent = ownerName && ownerName !== parentName ? ownerName : "Main account";
+  $("parent-reseller-mark").textContent = mark;
+
+  const storeLink = $("parent-store-link");
+  storeLink.hidden = !storeUrl;
+  storeLink.href = storeUrl || "#";
+  $("mobile-parent-store-link").hidden = !storeUrl;
+  $("mobile-parent-store-link").href = storeUrl || "#";
+  $("mobile-parent-store-name").textContent = `${parentName} store`;
+  const supportLink = $("parent-support-link");
+  supportLink.hidden = !digits;
+  supportLink.href = digits ? `https://wa.me/${digits}` : "#";
+  $("parent-support-number").textContent = digits ? `+${digits}` : "";
+  $("mobile-parent-support-link").hidden = !digits;
+  $("mobile-parent-support-link").href = digits ? `https://wa.me/${digits}` : "#";
+  $("mobile-parent-support-label").textContent = digits ? `Main account support · +${digits}` : "Main account support";
 
   const brandLink = $("dashboard-brand-link");
   const brandName = $("dashboard-brand-name");
@@ -815,9 +835,6 @@ function wholesaleRow(item) {
 function renderAll(data) {
   state.data = data;
   const isTier1 = data.profile.tier === 1;
-  const workspace = $("dashboard-main").querySelector(".rs-workspace");
-  workspace.classList.toggle("rs-workspace--flat", !isTier1);
-  if (!isTier1) workspace.classList.remove("is-collapsed");
   $("pricing-base-heading").textContent = isTier1 ? "Admin base cost" : "Reseller base price";
   $("pricing-cost-note").textContent = isTier1
     ? "Your price is also the base price for your sub-resellers. Your margin is credited after delivery."

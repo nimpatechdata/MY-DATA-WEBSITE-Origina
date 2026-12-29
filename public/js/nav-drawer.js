@@ -213,6 +213,11 @@
   }
 
   function mount() {
+    if (document.body.classList.contains("agent-dashboard-page")) {
+      const actions = document.querySelector(".header-actions");
+      if (actions && !actions.querySelector(".mode-toggle")) actions.appendChild(buildModeToggle());
+      return;
+    }
     toggle = ensureToggle();
     if (!toggle) return;
     const actions = toggle.parentElement;
