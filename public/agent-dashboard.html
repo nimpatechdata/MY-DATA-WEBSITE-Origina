@@ -40,9 +40,9 @@
           </div>
         </div>
         <div class="rs-link-box">
-          <code id="store-link" title="Your public storefront link">Preparing your link…</code>
+          <span class="rs-link-box__label">Your store</span>
+          <a id="store-link" href="#" target="_blank" rel="noopener" title="Open your branded storefront">Preparing your store…</a>
           <button class="rs-btn rs-btn--small rs-btn--primary" id="copy-store-link" type="button" disabled>Copy link</button>
-          <a class="rs-btn rs-btn--small" id="visit-store" href="#" target="_blank" rel="noopener" aria-disabled="true">Open</a>
         </div>
         <p class="rs-note" id="store-notice" hidden></p>
       </section>
@@ -51,12 +51,20 @@
       <div class="rs-side-shell">
       <button class="rs-side-toggle" id="sidebar-toggle" type="button" aria-expanded="true" aria-label="Collapse navigation">Collapse menu <span aria-hidden="true">‹</span></button>
       <nav class="rs-tabs" role="tablist" aria-label="Dashboard sections">
-        <button class="rs-tab" type="button" role="tab" aria-label="Overview" aria-selected="true" data-view="overview"><span aria-hidden="true">⌂</span><span>Overview</span></button>
-        <button class="rs-tab" type="button" role="tab" aria-label="Prices" aria-selected="false" data-view="pricing"><span aria-hidden="true">◇</span><span>Prices</span></button>
+        <button class="rs-tab" type="button" role="tab" aria-label="Home" aria-selected="true" data-view="overview"><span aria-hidden="true">⌂</span><span>Home</span></button>
+        <button class="rs-tab" type="button" role="tab" aria-label="Buy Data" aria-selected="false" data-view="pricing"><span aria-hidden="true">◇</span><span>Buy Data</span></button>
         <button class="rs-tab" type="button" role="tab" aria-label="Orders" aria-selected="false" data-view="orders"><span aria-hidden="true">▤</span><span>Orders</span></button>
         <button class="rs-tab" type="button" role="tab" aria-label="Wallet" aria-selected="false" data-view="payouts"><span aria-hidden="true">＄</span><span>Wallet</span></button>
-        <button class="rs-tab" type="button" role="tab" aria-label="Store" aria-selected="false" data-view="storefront"><span aria-hidden="true">⌘</span><span>Store</span></button>
-        <button class="rs-tab" type="button" role="tab" aria-label="Sub-agents" aria-selected="false" data-view="network" id="tab-network" hidden><span aria-hidden="true">♧</span><span>Sub-agents</span></button>
+        <button class="rs-tab rs-tab--desktop-only" type="button" role="tab" aria-label="Store settings" aria-selected="false" data-view="storefront"><span aria-hidden="true">⌘</span><span>Store</span></button>
+        <button class="rs-tab rs-tab--desktop-only" type="button" role="tab" aria-label="Sub-agents" aria-selected="false" data-view="network" id="tab-network" hidden><span aria-hidden="true">♧</span><span>Sub-agents</span></button>
+        <div class="rs-mobile-menu-wrap">
+          <button class="rs-tab rs-mobile-menu-toggle" type="button" id="mobile-menu-toggle" aria-pressed="false" aria-expanded="false" aria-controls="mobile-menu-panel"><span aria-hidden="true">☰</span><span>Menu</span></button>
+          <div class="rs-mobile-menu-panel" id="mobile-menu-panel" hidden>
+            <button type="button" data-menu-view="storefront"><span aria-hidden="true">⌘</span> Store settings</button>
+            <button type="button" data-menu-view="network" id="mobile-network-link" hidden><span aria-hidden="true">♧</span> My Sub-Agents</button>
+            <button type="button" id="mobile-signout"><span aria-hidden="true">↪</span> Sign out</button>
+          </div>
+        </div>
       </nav>
       </div>
       <div class="rs-content">
@@ -88,6 +96,9 @@
         </article>
       </section>
 
+      <details class="rs-disclosure">
+      <summary><span><strong>Sales performance</strong><small>Sales, profit and popular bundles</small></span><span class="rs-disclosure__icon" aria-hidden="true">⌄</span></summary>
+      <div class="rs-disclosure__body">
       <section class="rs-card" aria-labelledby="chart-title">
         <div class="rs-section-head">
           <div>
@@ -113,6 +124,8 @@
         <div class="rs-section-head"><div><p class="rs-eyebrow">Popular products</p><h2 class="rs-title" id="product-mix-title">Top-selling networks</h2></div><span class="rs-muted">Delivered orders</span></div>
         <div class="rs-product-mix" id="product-mix"></div>
       </section>
+      </div>
+      </details>
       </section>
 
       <!-- Pricing -->

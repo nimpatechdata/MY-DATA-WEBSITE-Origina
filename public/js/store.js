@@ -140,7 +140,7 @@ function renderProducts() {
     const card = node("article", `rs-product rs-product--${product.group}`);
     if (product.badge) card.appendChild(node("span", "rs-product__badge", product.badge));
     card.appendChild(node("strong", "rs-product__size", product.sizeLabel || product.size));
-    card.appendChild(node("span", "rs-product__meta", [product.networkName, product.validity].filter(Boolean).join(" · ")));
+    if (product.validity) card.appendChild(node("span", "rs-product__meta", product.validity));
     card.appendChild(node("strong", "rs-product__price", money.format(Number(product.priceGhs))));
     const buy = node("button", "rs-btn rs-btn--primary rs-btn--block", state.store.open ? "Buy bundle" : "Store closed");
     buy.type = "button";
@@ -377,12 +377,6 @@ $("track-form").addEventListener("submit", (event) => {
   event.preventDefault();
   trackOrder(event.currentTarget.elements.lookup.value);
 });
-$("header-track-form").addEventListener("submit", (event) => {
-  event.preventDefault();
-  const value = event.currentTarget.elements.lookup.value;
-  $("track-form").elements.lookup.value = value;
-  $("track").scrollIntoView({ behavior: "smooth", block: "start" });
-  trackOrder(value);
-});
+$("store-mode-toggle").addEventListener("click", () => window.NimpatechColorMode?.toggle());
 
 loadStore();

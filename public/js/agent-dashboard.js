@@ -100,9 +100,13 @@ function greeting() {
 }
 
 function setView(name) {
-  document.querySelectorAll(".rs-tab").forEach((tab) => {
+  document.querySelectorAll(".rs-tab[data-view]").forEach((tab) => {
     tab.setAttribute("aria-selected", String(tab.dataset.view === name));
   });
+  const menuToggle = $("mobile-menu-toggle");
+  menuToggle.setAttribute("aria-pressed", String(name === "storefront" || name === "network"));
+  menuToggle.setAttribute("aria-expanded", "false");
+  $("mobile-menu-panel").hidden = true;
   document.querySelectorAll("[data-view-panel]").forEach((panel) => {
     panel.hidden = panel.dataset.viewPanel !== name;
   });
@@ -143,11 +147,11 @@ function renderHero(data) {
   notice.hidden = !noticeText;
   notice.textContent = noticeText ? `Customers see: "${noticeText}"` : "";
 
-  $("store-link").textContent = store.url && !String(store.url).startsWith("Preview") ? store.url : "Preview link";
+  const brandedStoreLink = $("store-link");
+  brandedStoreLink.textContent = store.url && !String(store.url).startsWith("Preview") ? (store.name || "Your store") : "Preview store";
+  brandedStoreLink.href = store.url && !previewMode ? store.url : "#";
+  brandedStoreLink.setAttribute("aria-disabled", String(!store.url || previewMode));
   $("copy-store-link").disabled = previewMode || !store.url;
-  const visit = $("visit-store");
-  visit.href = store.url || "#";
-  visit.setAttribute("aria-disabled", String(!store.url || previewMode));
   if (!previewMode && store.url) $("header-store-link").href = store.url;
   $("header-store-link").hidden = previewMode || !store.url;
   $("header-store-link").target = "_blank";
@@ -780,6 +784,7 @@ function renderAll(data) {
 
   const isTier1 = data.profile.tier === 1;
   $("tab-network").hidden = !isTier1;
+  $("mobile-network-link").hidden = !isTier1;
   $("recruit-link").textContent = data.network.recruitUrl || "Recruitment is available to main resellers.";
   $("copy-recruit-link").disabled = previewMode || !data.network.recruitUrl;
   if (isTier1) {
@@ -851,7 +856,15 @@ async function loadDashboard() {
   }
 }
 
-document.querySelectorAll(".rs-tab").forEach((tab) => tab.addEventListener("click", () => setView(tab.dataset.view)));
+document.querySelectorAll(".rs-tab[data-view]").forEach((tab) => tab.addEventListener("click", () => setView(tab.dataset.view)));
+$("mobile-menu-toggle").addEventListener("click", () => {
+  const panel = $("mobile-menu-panel");
+  const open = panel.hidden;
+  panel.hidden = !open;
+  $("mobile-menu-toggle").setAttribute("aria-expanded", String(open));
+});
+document.querySelectorAll("[data-menu-view]").forEach((button) => button.addEventListener("click", () => setView(button.dataset.menuView)));
+$("mobile-signout").addEventListener("click", () => $("agent-signout").click());
 document.querySelectorAll("[data-period]").forEach((button) => button.addEventListener("click", () => loadChart(button.dataset.period)));
 const sidebarToggle = $("sidebar-toggle");
 function setSidebarCollapsed(collapsed) {
@@ -868,7 +881,8 @@ sidebarToggle.addEventListener("click", () => {
 });
 
 $("copy-store-link").addEventListener("click", async () => {
-  const link = $("store-link").textContent;
+  const link = state.data?.store?.url || "";
+  if (!link) return;
   try {
     await navigator.clipboard.writeText(link);
     flash("Store link copied. Share it on WhatsApp.", "success");

@@ -21,12 +21,7 @@
         <a class="rs-brand rs-store-header-brand" id="store-header-brand" href="#store-main" aria-label="Store home"><span class="rs-store-header-logo" id="store-header-logo" aria-hidden="true">S</span><span id="store-header-name">Store</span></a>
         <span class="rs-header__spacer"></span>
         <div class="header-actions">
-          <form class="rs-track-quick" id="header-track-form">
-            <label class="sr-only" for="header-track-lookup">Phone number or order ID</label>
-            <input id="header-track-lookup" name="lookup" autocomplete="off" placeholder="Order ID or phone" />
-            <button type="submit">Track</button>
-          </form>
-          <a class="rs-header__link rs-track-link" href="#track">Track order</a>
+          <button class="rs-mode-toggle rs-store-mode-toggle" id="store-mode-toggle" type="button" aria-label="Switch color theme" title="Switch color theme">◐</button>
           <button class="rs-btn rs-btn--small rs-btn--primary" type="button" id="become-agent-header" hidden>Become a Reseller / Agent</button>
         </div>
       </div>
@@ -56,6 +51,16 @@
         <p class="rs-closed-note" id="store-closed" hidden></p>
       </section>
 
+      <section class="rs-card rs-track-card" id="track" aria-labelledby="track-title">
+        <div class="rs-track-card__intro"><span class="rs-track-card__icon" aria-hidden="true">⌕</span><div><p class="rs-eyebrow">Order tracker</p><h2 class="rs-title" id="track-title">Track your order</h2></div></div>
+        <form class="rs-inline rs-track-form" id="track-form">
+          <label class="sr-only" for="track-lookup">Phone number or order ID</label><input id="track-lookup" name="lookup" autocomplete="off" required placeholder="Phone number or order ID" />
+          <button class="rs-btn rs-btn--primary" type="submit">Track</button>
+        </form>
+        <p class="rs-message" id="track-message" role="status"></p>
+        <div class="rs-track-result" id="track-results"></div>
+      </section>
+
       <section class="rs-payment-result rs-card" id="payment-result" hidden aria-live="polite">
         <p class="rs-eyebrow">Payment</p>
         <h2 class="rs-title" id="payment-title">Confirming your payment…</h2>
@@ -73,18 +78,6 @@
         <div class="rs-pills" id="store-groups" role="tablist" aria-label="Product groups"></div>
         <div class="rs-products" id="store-products" style="margin-top: 12px"></div>
         <p class="rs-empty" id="store-empty" hidden>Nothing is priced in this store yet. Check back soon.</p>
-      </section>
-
-      <section class="rs-card" id="track" style="margin-top: 14px" aria-labelledby="track-title">
-        <p class="rs-eyebrow">Order tracker</p>
-        <h2 class="rs-title" id="track-title">Check your order</h2>
-        <p class="rs-muted" style="margin: 6px 0 12px">Enter the phone number you bought with, or the order ID from your receipt.</p>
-        <form class="rs-inline" id="track-form" style="align-items: flex-end">
-          <label class="rs-field" style="flex: 1 1 240px"><span>Phone number or order ID</span><input name="lookup" autocomplete="off" required placeholder="0241234567" /></label>
-          <button class="rs-btn rs-btn--primary" type="submit">Check status</button>
-        </form>
-        <p class="rs-message" id="track-message" role="status"></p>
-        <div class="rs-track-result" id="track-results"></div>
       </section>
 
       <footer class="rs-store-footer" id="store-footer"><strong id="footer-store-name"></strong><p id="footer-bio" hidden></p><a id="footer-whatsapp" href="#" hidden></a><button class="rs-btn rs-btn--primary" type="button" id="become-agent-footer" hidden>Become a Reseller / Agent</button></footer>
