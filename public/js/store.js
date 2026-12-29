@@ -111,7 +111,7 @@ function setStoreIdentity() {
   $("signup-store-name").textContent = store.name;
   $("signup-store-logo").replaceChildren(store.logoUrl ? makeLogo(`${store.name} logo`) : document.createTextNode(mark));
   const fee = Number(store.recruitFeeGhs || 0);
-  $("signup-fee").textContent = fee === 0 ? "Registration is free. Your Tier 2 storefront activates right away." : `One-time registration fee: ${money.format(fee)}.`;
+  $("signup-fee").textContent = fee === 0 ? "Registration is free. Your reseller storefront activates right away." : `One-time registration fee: ${money.format(fee)}.`;
 }
 
 function renderGroups() {
@@ -272,7 +272,7 @@ async function confirmReturnedMembership() {
   try {
     const result = await api("/api/agents/membership/confirm", { method: "POST", body: JSON.stringify({ reference }) });
     $("payment-title").textContent = "Your store is ready";
-    $("payment-message").textContent = `Your Tier 2 storefront is active. Open ${result.storeName || "your store"} or continue to your dashboard.`;
+    $("payment-message").textContent = `Your reseller storefront is active. Open ${result.storeName || "your store"} or continue to your dashboard.`;
     const token = sessionStorage.getItem("nimpatech-agent-token");
     if (token) window.setTimeout(() => window.location.assign("/agent-dashboard.html"), 900);
     else {

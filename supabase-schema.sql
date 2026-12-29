@@ -583,7 +583,7 @@ begin
       v_agent_share := round(v_amount / 2, 2);
       v_admin_share := v_amount - v_agent_share;
       insert into public.agent_wallet_ledger (agent_id, membership_payment_id, amount, entry_type, note)
-        values (v_referrer, v_payment_id, v_agent_share, 'recruitment_commission', 'Tier 2 Recruitment Commission (50%)')
+        values (v_referrer, v_payment_id, v_agent_share, 'recruitment_commission', 'Recruitment commission (50%)')
         on conflict (membership_payment_id) where membership_payment_id is not null do nothing
         returning id into v_entry_id;
       if v_entry_id is not null then

@@ -17,7 +17,7 @@ const LEDGER_LABEL = {
   sale_profit: "Sale profit",
   downline_commission: "Sub-reseller commission",
   recruit_fee: "Sign-up fee from a recruit",
-  recruitment_commission: "Tier 2 Recruitment Commission (50%)",
+  recruitment_commission: "Recruitment commission (50%)",
   wallet_topup: "Wallet top-up",
   withdrawal: "Withdrawal requested",
   withdrawal_refund: "Withdrawal returned",
@@ -117,7 +117,7 @@ const STATUS_BADGES = {
   owner_closed: ["Store closed", "rs-badge--closed"],
   admin_closed: ["Paused by NImpatech", "rs-badge--paused"],
   network_closed: ["Paused by NImpatech", "rs-badge--paused"],
-  upline_inactive: ["Paused by your upline", "rs-badge--paused"],
+  upline_inactive: ["Paused by your reseller", "rs-badge--paused"],
   inactive: ["Membership pending", "rs-badge--closed"]
 };
 
@@ -125,13 +125,12 @@ function renderHero(data) {
   const { profile, store } = data;
   const first = String(profile.fullName || "there").split(" ")[0];
   $("agent-greeting").textContent = `${greeting()}, ${first}`;
-  $("hero-eyebrow").textContent = profile.tier === 1 ? "Main reseller · Tier 1" : "Sub-agent · Tier 2";
-  $("brand-role").textContent = profile.tier === 1 ? "Main reseller" : "Sub-agent";
+  $("hero-eyebrow").textContent = profile.tier === 1 ? "Main reseller" : "Sub-agent reseller";
+  $("brand-role").textContent = profile.tier === 1 ? "Main reseller" : "Reseller";
   $("hero-store-name").textContent = `${store.name || profile.fullName} · storefront`;
 
   const tierBadge = $("tier-badge");
-  tierBadge.hidden = false;
-  tierBadge.textContent = profile.tier === 1 ? "Tier 1" : "Tier 2";
+  tierBadge.hidden = true;
 
   let [label, tone] = STATUS_BADGES[store.reason] || (store.open ? STATUS_BADGES.open : STATUS_BADGES.owner_closed);
   if (profile.membershipStatus === "suspended") [label, tone] = ["Account suspended", "rs-badge--closed"];
@@ -368,7 +367,10 @@ function pricingRow(item) {
     const raw = input.value.trim();
     const value = Number(raw);
     const valid = raw !== "" && Number.isFinite(value) && value >= Number(item.baseCost);
-    const changed = raw === "" ? item.salePrice !== null : Math.abs(value - Number(item.salePrice ?? NaN)) > 0.001;
+    const currentPrice = item.salePrice === null || item.salePrice === undefined ? null : Number(item.salePrice);
+    const changed = raw === ""
+      ? currentPrice !== null
+      : currentPrice === null || !Number.isFinite(currentPrice) || Math.abs(value - currentPrice) > 0.001;
     if (!valid) {
       profit.textContent = raw === "" ? "—" : "Below cost";
       profit.className = raw === "" ? "num" : "num rs-loss";
@@ -432,7 +434,7 @@ function pricingRow(item) {
   ]);
   const baseCell = cell("Base cost", [
     el("strong", {}, money(item.baseCost)),
-    el("small", { class: "rs-help", style: "display:block" }, state.data.profile.tier === 2 ? "Your Tier 1 wholesale price" : "Admin cost")
+    el("small", { class: "rs-help", style: "display:block" }, state.data.profile.tier === 2 ? "Your reseller's wholesale price" : "Wholesale cost")
   ], "num");
   const priceCell = cell("Your selling price", [input, note], "rs-table__wide");
   const profitCell = cell("Profit per sale", profit, "num");
@@ -519,7 +521,7 @@ function renderLedger(entries) {
     const amount = Number(entry.amount);
     body.appendChild(el("tr", {},
       cell("Date", new Date(entry.created_at).toLocaleString("en-GH", { dateStyle: "medium", timeStyle: "short" })),
-      cell("Description", [el("strong", {}, LEDGER_LABEL[entry.entry_type] || entry.entry_type), entry.note ? el("small", { class: "rs-help", style: "display:block" }, entry.note) : null]),
+      cell("Description", [el("strong", {}, LEDGER_LABEL[entry.entry_type] || entry.entry_type), entry.note && entry.entry_type !== "recruitment_commission" ? el("small", { class: "rs-help", style: "display:block" }, entry.note) : null]),
       cell("Amount", el("span", { class: amount >= 0 ? "rs-profit" : "rs-loss" }, `${amount >= 0 ? "+" : "−"}${money(Math.abs(amount))}`), "num")
     ));
   });
@@ -778,7 +780,7 @@ function renderAll(data) {
 
   const isTier1 = data.profile.tier === 1;
   $("tab-network").hidden = !isTier1;
-  $("recruit-link").textContent = data.network.recruitUrl || "Only Tier 1 sub-agents can recruit.";
+  $("recruit-link").textContent = data.network.recruitUrl || "Recruitment is available to main resellers.";
   $("copy-recruit-link").disabled = previewMode || !data.network.recruitUrl;
   if (isTier1) {
     $("recruit-fee-form").elements.recruitFeeGhs.value = Number(data.profile.recruitFeeGhs || 0).toFixed(2);

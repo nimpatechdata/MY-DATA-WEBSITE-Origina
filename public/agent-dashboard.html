@@ -228,7 +228,7 @@
             <label class="rs-field"><span>WhatsApp support number</span><input name="whatsapp" type="tel" inputmode="tel" placeholder="0241234567" /><small class="rs-help">Customers reach you on WhatsApp from the floating button on your store.</small></label>
             <label class="rs-field"><span>About your store</span><textarea name="customBio" maxlength="400" placeholder="A short introduction customers see on your storefront."></textarea><small class="rs-help">Up to 400 characters.</small></label>
             <label class="rs-field"><span>Store announcement</span><textarea name="announcement" maxlength="240" placeholder="e.g. Fast delivery today. MTN Mashup now available."></textarea><small class="rs-help" id="announcement-count">0 / 240</small></label>
-            <label class="rs-field" id="whatsapp-group-row" hidden><span>WhatsApp Group Invite Link</span><input name="whatsappGroupUrl" type="url" inputmode="url" placeholder="https://chat.whatsapp.com/..." /><small class="rs-help">Shown as a community button on your Tier 1 storefront.</small></label>
+            <label class="rs-field" id="whatsapp-group-row" hidden><span>WhatsApp Group Invite Link</span><input name="whatsappGroupUrl" type="url" inputmode="url" placeholder="https://chat.whatsapp.com/..." /><small class="rs-help">Shown as a community button on your storefront.</small></label>
             <p class="rs-message" id="store-message" role="status"></p>
             <button class="rs-btn rs-btn--primary" type="submit">Save store details</button>
           </form>
@@ -262,24 +262,24 @@
         </div>
       </section>
 
-      <!-- Sub-agents: Tier 1 only -->
+      <!-- Recruitment and sub-agent management: main resellers only -->
       <section class="rs-panel" id="view-network" data-view-panel="network" hidden>
         <div class="rs-split">
           <div class="rs-card">
             <p class="rs-eyebrow">Recruit</p>
-            <h2 class="rs-title">Sub-agent registration link</h2>
-            <p class="rs-muted" style="margin: 6px 0 12px">Anyone who signs up through this link joins under you as a Tier 2 sub-reseller. There is no limit on how many you can recruit. Tier 2 sub-agents cannot recruit anyone.</p>
+            <h2 class="rs-title">Reseller registration link</h2>
+            <p class="rs-muted" style="margin: 6px 0 12px">Share this link to bring new sub-agents into your reseller network. You can recruit as many as you need; sub-agents cannot recruit others.</p>
             <div class="rs-link-box"><code id="recruit-link">Preparing…</code><button class="rs-btn rs-btn--small rs-btn--primary" id="copy-recruit-link" type="button" disabled>Copy</button></div>
             <form id="recruit-fee-form" class="rs-inline" style="margin-top: 14px; align-items: flex-end">
               <label class="rs-field" style="flex: 1 1 160px"><span>Sign-up fee (GHS)</span><input name="recruitFeeGhs" type="number" min="0" max="50" step="0.01" required /></label>
               <button class="rs-btn" type="submit">Save fee</button>
             </form>
-            <p class="rs-help">Choose GHS 0–50. Paid Tier 2 registrations split 50/50 between your wallet and platform revenue.</p>
+            <p class="rs-help">Choose GHS 0–50. Paid sub-agent registrations split 50/50 between your wallet and platform revenue.</p>
             <p class="rs-message" id="recruit-message" role="status"></p>
           </div>
           <div class="rs-card">
             <p class="rs-eyebrow">Add manually</p>
-            <h2 class="rs-title" style="margin-bottom: 8px">Create a Tier 2 sub-agent</h2>
+            <h2 class="rs-title" style="margin-bottom: 8px">Create a sub-agent</h2>
             <p class="rs-muted" id="manual-downline-note" style="margin-bottom: 14px">Set up an account and branded storefront for a new sub-agent.</p>
             <button class="rs-btn rs-btn--primary" id="open-downline" type="button">Create sub-agent manually</button>
           </div>
@@ -360,7 +360,7 @@
     <dialog class="rs-modal" id="downline-dialog" aria-labelledby="downline-title">
       <form class="rs-modal__card" id="downline-form">
         <button class="rs-modal__close" type="button" id="downline-close" aria-label="Close">×</button>
-        <p class="rs-eyebrow">Tier 1 recruitment</p>
+        <p class="rs-eyebrow">Reseller recruitment</p>
         <h2 id="downline-title">Create a sub-agent</h2>
         <label class="rs-field" style="margin-top:14px"><span>Full name</span><input name="fullName" required maxlength="90" autocomplete="name" /></label>
         <label class="rs-field"><span>Email</span><input name="email" type="email" required autocomplete="email" /></label>
