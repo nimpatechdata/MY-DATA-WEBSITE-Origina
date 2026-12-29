@@ -11,6 +11,10 @@ const blogController = require("../controllers/blogController");
 const adminFeaturesController = require("../controllers/adminFeaturesController");
 const adminStoreController = require("../controllers/adminStoreController");
 const deliverySpeedService = require("../services/deliverySpeedService");
+const agentNetworkController = require("../controllers/agentNetworkController");
+const storefrontController = require("../controllers/storefrontController");
+const adminNetworkController = require("../controllers/adminNetworkController");
+const { requireActiveAgent, requireTier1 } = require("../services/agentSession");
 
 const router = express.Router();
 
@@ -58,10 +62,33 @@ router.post("/agents/membership/confirm", safeRoute(agentController.confirmMembe
 router.post("/agents/login", safeRoute(agentController.login));
 router.post("/agents/membership/retry", safeRoute(agentController.retryMembership));
 router.get("/agents/catalog", safeRoute(agentController.getCatalog));
-router.get("/agents/dashboard", safeRoute(agentController.getDashboard));
-router.put("/agents/prices", safeRoute(agentController.savePrice));
-router.post("/agents/orders", safeRoute(agentController.createOrder));
-router.post("/agents/orders/confirm", safeRoute(agentController.confirmOrder));
+
+// Signed-in sub-agent routes. requireActiveAgent blocks suspended or unpaid accounts.
+// Tier 1-only routes also carry requireTier1, so a Tier 2 token is refused before the handler runs.
+router.get("/agents/dashboard", requireActiveAgent, safeRoute(agentController.getDashboard));
+router.get("/agents/analytics", requireActiveAgent, safeRoute(agentController.getAnalytics));
+router.post("/agents/wallet/topups", requireActiveAgent, safeRoute(agentController.createWalletTopup));
+router.post("/agents/wallet/topups/confirm", requireActiveAgent, safeRoute(agentController.confirmWalletTopup));
+router.get("/agents/orders", requireActiveAgent, safeRoute(agentController.listOrders));
+router.put("/agents/prices", requireActiveAgent, safeRoute(agentController.savePrice));
+router.post("/agents/orders", requireActiveAgent, safeRoute(agentController.createOrder));
+router.post("/agents/orders/confirm", requireActiveAgent, safeRoute(agentController.confirmOrder));
+router.put("/agents/store", requireActiveAgent, safeRoute(agentNetworkController.saveStore));
+router.post("/agents/store/logo", requireActiveAgent, safeRoute(agentNetworkController.saveStoreLogo));
+router.get("/agents/withdrawals", requireActiveAgent, safeRoute(agentNetworkController.listWithdrawals));
+router.post("/agents/withdrawals", requireActiveAgent, safeRoute(agentNetworkController.requestWithdrawal));
+router.get("/agents/momo/verify", requireActiveAgent, safeRoute(agentNetworkController.verifyMomo));
+router.get("/agents/downlines", requireActiveAgent, requireTier1, safeRoute(agentNetworkController.listDownlines));
+router.post("/agents/downlines", requireActiveAgent, requireTier1, safeRoute(agentNetworkController.createDownline));
+router.put("/agents/downlines/:userId/status", requireActiveAgent, requireTier1, safeRoute(agentNetworkController.setDownlineStatus));
+router.get("/agents/wholesale", requireActiveAgent, requireTier1, safeRoute(agentNetworkController.listWholesale));
+router.put("/agents/wholesale", requireActiveAgent, requireTier1, safeRoute(agentNetworkController.saveWholesale));
+
+// Public storefronts (/store/:slug). Scoped to one store per request.
+router.get("/stores/:slug", safeRoute(storefrontController.getStore));
+router.post("/stores/:slug/checkout", safeRoute(storefrontController.checkout));
+router.post("/stores/:slug/orders/confirm", safeRoute(storefrontController.confirm));
+router.post("/stores/:slug/track", safeRoute(storefrontController.track));
 
 router.post("/customers/signup", safeRoute(customerController.signup));
 router.post("/customers/login", safeRoute(customerController.login));
@@ -120,5 +147,12 @@ router.delete("/admin/mashups/:id", adminController.requireAdmin, safeRoute(admi
 router.get("/admin/resellers", adminController.requireAdmin, safeRoute(adminStoreController.listResellers));
 router.put("/admin/resellers/:userId/store", adminController.requireAdmin, safeRoute(adminStoreController.setResellerStore));
 router.post("/admin/create-reseller", adminController.requireAdmin, safeRoute(adminStoreController.createFreeReseller));
+router.put("/admin/resellers/:userId/status", adminController.requireAdmin, safeRoute(adminNetworkController.setAccountStatus));
+router.get("/admin/withdrawals", adminController.requireAdmin, safeRoute(adminNetworkController.listWithdrawals));
+router.put("/admin/withdrawals/:id", adminController.requireAdmin, safeRoute(adminNetworkController.reviewWithdrawal));
+router.get("/admin/agent-orders/manual", adminController.requireAdmin, safeRoute(adminNetworkController.listManualOrders));
+router.post("/admin/agent-orders/:id/mark-delivered", adminController.requireAdmin, safeRoute(adminNetworkController.markOrderDelivered));
+router.get("/admin/result-checkers", adminController.requireAdmin, safeRoute(adminNetworkController.getResultCheckers));
+router.put("/admin/result-checkers", adminController.requireAdmin, safeRoute(adminNetworkController.saveResultCheckers));
 
 module.exports = router;

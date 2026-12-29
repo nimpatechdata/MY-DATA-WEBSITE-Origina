@@ -37,6 +37,10 @@ app.get("/agents/dashboard", (_req, res) => {
   res.sendFile(path.join(publicDir, "agent-dashboard.html"));
 });
 
+app.get("/store/:slug", (_req, res) => {
+  res.sendFile(path.join(publicDir, "store.html"));
+});
+
 app.get("/admin", (_req, res) => {
   res.sendFile(path.join(publicDir, "admin.html"));
 });

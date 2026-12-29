@@ -313,37 +313,55 @@ async function updateSiteSettings(req, res) {
 
 async function agentPreview(_req, res) {
   try {
-    const catalog = (await agentCatalog.getAgentCatalog()).map((item) => ({
-      ...item,
-      salePrice: Number((Number(item.basePrice) + 5).toFixed(2))
-    }));
+    const items = (await agentCatalog.getAgentCatalog()).filter((item) => item.available).slice(0, 12);
+    const catalog = items.map((item) => {
+      const salePrice = Number((Number(item.basePrice) + 5).toFixed(2));
+      return {
+        bundleId: item.bundleId,
+        group: item.group,
+        networkName: item.networkName,
+        size: item.size,
+        sizeLabel: item.sizeLabel,
+        validity: item.validity,
+        badge: item.badge,
+        available: true,
+        manualFulfilment: item.manualFulfilment,
+        adminCost: Number(item.basePrice),
+        baseCost: Number(item.basePrice),
+        salePrice,
+        profit: 5,
+        belowCost: false
+      };
+    });
     const now = new Date().toISOString();
-    const firstBundle = catalog[0];
-    const orders = firstBundle ? [{
+    const first = catalog[0];
+    const orders = first ? [{
       id: "PREVIEW-ORDER-01",
-      network: firstBundle.network,
-      size_gb: firstBundle.sizeGb,
       phone: "024•••••67",
-      sale_price: firstBundle.salePrice,
-      profit_amount: firstBundle.salePrice - Number(firstBundle.basePrice),
+      customerEmail: null,
+      group: first.group,
+      networkName: first.networkName,
+      sizeLabel: first.sizeLabel,
       status: "delivered",
-      created_at: now
+      salePrice: first.salePrice,
+      baseCost: first.baseCost,
+      profit: first.profit,
+      issue: null,
+      createdAt: now,
+      deliveredAt: now,
+      tier: 1
     }] : [];
     return res.json({
       preview: true,
-      profile: { full_name: "Preview Agent", wallet_balance: 24.5 },
+      profile: { userId: "preview", fullName: "Preview Agent", email: null, phone: "0240000000", tier: 1, membershipStatus: "active", walletBalance: 24.5, storeSlug: "preview-store", storeName: "Preview Store", storeLogoUrl: null, storeWhatsapp: null, storeAnnouncement: "Sample announcement for the preview.", storeClosedMessage: "", storeOpen: true, recruitFeeGhs: 0 },
+      store: { slug: "preview-store", name: "Preview Store", open: true, reason: null, url: "Preview only" },
+      metrics: { todayOrders: orders.length, todaySuccessfulOrders: orders.length, todayPendingOrders: 0, todayFailedOrders: 0, ordersTrend: orders.length ? "new" : "flat", profitTrend: first ? "new" : "flat", salesVolume: first ? first.salePrice : 0, netProfit: first ? first.profit : 0, pendingProfit: 0, withdrawable: 24.5, pendingPayouts: 0, minimumWithdrawalGhs: 20 },
+      network: { tier: 1, downlineCount: 3, recruitUrl: null },
+      groups: agentCatalog.GROUPS.map(({ id, label }) => ({ id, label })),
+      productMix: agentCatalog.GROUPS.map((group) => ({ id: group.id, label: group.label, orders: first?.group === group.id ? 1 : 0 })),
       catalog,
       orders,
-      walletEntries: orders.map((order) => ({
-        id: "PREVIEW-WALLET-01",
-        order_id: order.id,
-        amount: order.profit_amount,
-        entry_type: "sale_profit",
-        created_at: now
-      })),
-      resellerCount: 3,
-      referralsEnabled: true,
-      resellerInviteUrl: "Preview only — real invitation links appear in an active agent account"
+      walletEntries: first ? [{ id: "PREVIEW-WALLET-01", order_id: orders[0].id, amount: first.profit, entry_type: "sale_profit", created_at: now }] : []
     });
   } catch (error) {
     console.error("Agent preview could not load:", error.message);

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0f1f3d" />
+    <meta name="description" content="Buy data bundles from this NImpatech sub-agent store. Secure checkout by Paystack." />
+    <title>Store · NImpatech data bundles</title>
+    <link rel="icon" type="image/svg+xml" href="/img/favicon.svg" />
+    <link rel="apple-touch-icon" href="/img/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/css/features.css" />
+    <link rel="stylesheet" href="/css/reseller.css" />
+    <script src="/js/color-mode.js"></script>
+  </head>
+  <body class="rs-page store-page">
+    <header class="rs-header">
+      <div class="rs-header__inner">
+        <a class="rs-brand" href="/"><img src="/img/logo.svg" alt="NImpatech logo" width="30" height="30" /><span>NImpatech <strong>data bundles</strong></span></a>
+        <span class="rs-header__spacer"></span>
+        <div class="header-actions">
+          <form class="rs-track-quick" id="header-track-form">
+            <label class="sr-only" for="header-track-lookup">Phone number or order ID</label>
+            <input id="header-track-lookup" name="lookup" autocomplete="off" placeholder="Order ID or phone" />
+            <button type="submit">Track</button>
+          </form>
+          <a class="rs-header__link rs-track-link" href="#track">Track order</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="rs-wrap" id="store-main">
+      <section class="rs-card rs-store-hero" id="store-hero" aria-live="polite">
+        <div class="rs-store-brand">
+          <div class="rs-store-brand__logo" id="store-logo" aria-hidden="true">N</div>
+          <div style="min-width: 0">
+            <p class="rs-eyebrow">Authorised NImpatech store</p>
+            <h1 id="store-name">Loading store…</h1>
+            <p class="rs-muted" id="store-sub">One moment while we fetch the latest prices.</p>
+          </div>
+        </div>
+        <div class="rs-hero__store" style="justify-self: start">
+          <span class="rs-badge" id="store-badge" role="status">Checking</span>
+        </div>
+        <div class="rs-trust" aria-label="Why buy here">
+          <span>Secure Paystack checkout</span>
+          <span>Receipt by email</span>
+          <span>Track your order here</span>
+        </div>
+        <p class="rs-announce" id="store-announce" hidden></p>
+        <p class="rs-closed-note" id="store-closed" hidden></p>
+      </section>
+
+      <section class="rs-payment-result rs-card" id="payment-result" hidden aria-live="polite">
+        <p class="rs-eyebrow">Payment</p>
+        <h2 class="rs-title" id="payment-title">Confirming your payment…</h2>
+        <p class="rs-muted" id="payment-message">Please keep this page open for a moment.</p>
+        <p class="rs-help" id="payment-order"></p>
+      </section>
+
+      <section style="margin-top: 14px" aria-labelledby="products-title">
+        <div class="rs-section-head">
+          <div>
+            <p class="rs-eyebrow">Choose a bundle</p>
+            <h2 class="rs-title" id="products-title">Packages and prices</h2>
+          </div>
+        </div>
+        <div class="rs-pills" id="store-groups" role="tablist" aria-label="Product groups"></div>
+        <div class="rs-products" id="store-products" style="margin-top: 12px"></div>
+        <p class="rs-empty" id="store-empty" hidden>Nothing is priced in this store yet. Check back soon.</p>
+      </section>
+
+      <section class="rs-card" id="track" style="margin-top: 14px" aria-labelledby="track-title">
+        <p class="rs-eyebrow">Order tracker</p>
+        <h2 class="rs-title" id="track-title">Check your order</h2>
+        <p class="rs-muted" style="margin: 6px 0 12px">Enter the phone number you bought with, or the order ID from your receipt.</p>
+        <form class="rs-inline" id="track-form" style="align-items: flex-end">
+          <label class="rs-field" style="flex: 1 1 240px"><span>Phone number or order ID</span><input name="lookup" autocomplete="off" required placeholder="0241234567" /></label>
+          <button class="rs-btn rs-btn--primary" type="submit">Check status</button>
+        </form>
+        <p class="rs-message" id="track-message" role="status"></p>
+        <div class="rs-track-result" id="track-results"></div>
+      </section>
+
+      <p class="rs-foot">Secure checkout by Paystack <span aria-hidden="true">·</span> Powered by NImpatech</p>
+    </main>
+
+    <a class="rs-floating-whatsapp" id="whatsapp-fab" href="#" target="_blank" rel="noopener" hidden aria-label="Chat with the store on WhatsApp">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16.02 3C8.83 3 3 8.68 3 15.68c0 2.55.81 4.91 2.19 6.84L3.5 28l5.64-1.48a13.2 13.2 0 0 0 6.88 1.92h.01c7.19 0 13.02-5.68 13.02-12.68C29.04 8.68 23.21 3 16.02 3zm0 23.2h-.01a11 11 0 0 1-5.6-1.53l-.4-.24-3.35.88.9-3.26-.26-.42a10.46 10.46 0 0 1-1.6-5.5c0-5.8 4.8-10.52 10.72-10.52 5.9 0 10.7 4.72 10.7 10.52 0 5.8-4.8 10.57-10.7 10.57zm5.87-7.9c-.32-.16-1.9-.94-2.2-1.04-.3-.12-.5-.16-.72.16-.2.32-.82 1.04-1 1.26-.18.22-.36.24-.68.08-.32-.16-1.36-.5-2.58-1.6-.96-.85-1.6-1.9-1.78-2.22-.18-.32-.02-.5.14-.66.14-.14.32-.36.48-.54.16-.18.2-.32.32-.52.1-.22.06-.4-.02-.56-.08-.16-.72-1.72-.98-2.36-.26-.62-.52-.54-.72-.54h-.6c-.22 0-.56.08-.86.4-.3.32-1.12 1.1-1.12 2.68 0 1.58 1.16 3.1 1.32 3.32.16.22 2.26 3.44 5.48 4.82.76.34 1.36.54 1.82.68.76.24 1.46.2 2 .12.62-.1 1.9-.78 2.16-1.52.26-.74.26-1.38.18-1.52-.08-.14-.28-.22-.6-.38z"/></svg>
+      <span>WhatsApp</span>
+    </a>
+
+    <dialog class="rs-modal" id="buy-dialog" aria-labelledby="buy-title">
+      <form class="rs-modal__card" id="buy-form" method="dialog">
+        <button class="rs-modal__close" type="button" id="buy-close" aria-label="Close">×</button>
+        <p class="rs-eyebrow">Quick checkout</p>
+        <h2 id="buy-title">Buy a bundle</h2>
+        <div class="rs-summary">
+          <span>Package</span><strong id="buy-product">—</strong>
+          <span>You pay</span><strong id="buy-price">—</strong>
+        </div>
+        <label class="rs-field"><span>Recipient phone number</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0241234567" required /></label>
+        <p class="rs-help" id="buy-phone-help">Use a number on the selected network.</p>
+        <label class="rs-field"><span>Your email (for the receipt)</span><input name="email" type="email" autocomplete="email" placeholder="you@example.com" required /></label>
+        <p class="rs-message" id="buy-message" role="status"></p>
+        <button class="rs-btn rs-btn--primary rs-btn--block" type="submit" id="buy-submit">Pay securely</button>
+        <p class="rs-help" style="margin-top: 8px">You will be taken to Paystack to pay with mobile money or card.</p>
+      </form>
+    </dialog>
+
+    <script src="/js/store.js" defer></script>
+    <script src="/js/nav-drawer.js" defer></script>
+  </body>
+</html>

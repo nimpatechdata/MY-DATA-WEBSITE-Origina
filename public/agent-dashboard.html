@@ -3,101 +3,394 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f2f4f7" />
-    <title>Agent store · NImpatech data bundles</title>
+    <meta name="theme-color" content="#0f1f3d" />
+    <title>Reseller dashboard · NImpatech data bundles</title>
     <link rel="icon" type="image/svg+xml" href="/img/favicon.svg" />
     <link rel="apple-touch-icon" href="/img/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/css/styles.css" />
-    <link rel="stylesheet" href="/css/agents.css" />
+    <link rel="stylesheet" href="/css/features.css" />
+    <link rel="stylesheet" href="/css/reseller.css" />
     <script src="/js/color-mode.js"></script>
   </head>
-  <body class="dashboard-page agent-dashboard-page">
-    <header class="dashboard-header">
-      <div class="dashboard-header__inner">
-        <a class="dashboard-brand" href="/"><img class="brand-logo" src="/img/logo.svg" alt="NImpatech logo" width="34" height="34" /><span class="dashboard-brand__text"><span>NImpatech</span><strong> data bundles</strong></span></a>
-        <nav class="dashboard-nav agent-dashboard-nav" aria-label="Agent navigation">
-          <a href="#agent-store">My store</a><a href="#agent-orders">Order tracker</a><a href="#agent-wallet">Profit wallet</a>
-        </nav>
-        <div class="header-actions"><span class="agent-name" id="agent-name-display">Agent</span><button class="agent-signout" id="agent-signout" type="button">Sign out</button></div>
+  <body class="rs-page dashboard-page agent-dashboard-page">
+    <header class="rs-header">
+      <div class="rs-header__inner">
+        <a class="rs-brand" href="/"><img src="/img/logo.svg" alt="NImpatech logo" width="30" height="30" /><span>NImpatech <strong id="brand-role">Reseller</strong></span></a>
+        <span class="rs-header__spacer"></span>
+        <div class="header-actions">
+          <a class="rs-header__link" id="header-store-link" href="/" hidden>View my store</a>
+          <button class="rs-ghost-button" id="agent-signout" type="button">Sign out</button>
+        </div>
       </div>
     </header>
 
-    <main class="dashboard-shell agent-dashboard-shell">
-      <section class="agent-dashboard-welcome">
-        <div><p class="agent-eyebrow">SUB-AGENT STORE</p><h1>Welcome, <span id="agent-greeting">Agent</span></h1><p>Set your price, take a customer order, and follow fulfillment here.</p></div>
-        <div class="agent-wallet-highlight"><span>Available profit</span><strong id="wallet-balance">GHS 0.00</strong><span class="wallet-note">Credited after successful delivery</span></div>
-      </section>
-
-      <section class="agent-dashboard-metrics" aria-label="Agent performance">
-        <article><span>Orders today</span><strong id="agent-orders-today">0</strong></article>
-        <article><span>Sales today</span><strong id="agent-sales-today">GHS 0.00</strong></article>
-        <article><span>Profit earned</span><strong id="agent-profit-today">GHS 0.00</strong></article>
-      </section>
-
-      <section class="agent-referral-card" aria-labelledby="reseller-invite-title">
-        <div>
-          <p class="agent-eyebrow">GROW YOUR RESELLER NETWORK</p>
-          <h2 id="reseller-invite-title">Invite unlimited resellers</h2>
-          <p>Share your personal registration link. There is no limit to the number of active resellers you can invite.</p>
-          <strong class="agent-referral-count"><span id="reseller-count">0</span> active resellers</strong>
+    <main class="rs-wrap rs-dash" id="dashboard-main">
+      <section class="rs-card rs-hero" aria-labelledby="agent-greeting">
+        <div class="rs-hero__row">
+          <div>
+            <p class="rs-eyebrow" id="hero-eyebrow">Your storefront</p>
+            <h1 id="agent-greeting">Welcome</h1>
+            <p class="rs-muted" id="hero-store-name">Loading your store…</p>
+          </div>
+          <div class="rs-hero__store">
+            <span class="rs-badge rs-badge--tier" id="tier-badge" hidden></span>
+            <span class="rs-badge" id="store-status-badge" role="status">Checking store…</span>
+          </div>
         </div>
-        <div class="agent-referral-share">
-          <label for="reseller-invite-link">Your invitation link</label>
-          <input id="reseller-invite-link" type="url" readonly />
-          <button class="agent-primary-button" id="copy-reseller-invite" type="button">Copy invitation link</button>
-          <small id="reseller-invite-message" role="status"></small>
+        <div class="rs-link-box">
+          <code id="store-link" title="Your public storefront link">Preparing your link…</code>
+          <button class="rs-btn rs-btn--small rs-btn--primary" id="copy-store-link" type="button" disabled>Copy link</button>
+          <a class="rs-btn rs-btn--small" id="visit-store" href="#" target="_blank" rel="noopener" aria-disabled="true">Open</a>
         </div>
+        <p class="rs-note" id="store-notice" hidden></p>
       </section>
 
-      <nav class="agent-view-tabs" aria-label="Agent workspace views">
-        <button class="is-active" type="button" data-view="store">My store</button>
-        <button type="button" data-view="orders">Order tracker</button>
-        <button type="button" data-view="transactions">Transactions</button>
+      <div class="rs-workspace">
+      <div class="rs-side-shell">
+      <button class="rs-side-toggle" id="sidebar-toggle" type="button" aria-expanded="true" aria-label="Collapse navigation">Collapse menu <span aria-hidden="true">‹</span></button>
+      <nav class="rs-tabs" role="tablist" aria-label="Dashboard sections">
+        <button class="rs-tab" type="button" role="tab" aria-label="Overview" aria-selected="true" data-view="overview"><span aria-hidden="true">⌂</span><span>Overview</span></button>
+        <button class="rs-tab" type="button" role="tab" aria-label="Prices" aria-selected="false" data-view="pricing"><span aria-hidden="true">◇</span><span>Prices</span></button>
+        <button class="rs-tab" type="button" role="tab" aria-label="Orders" aria-selected="false" data-view="orders"><span aria-hidden="true">▤</span><span>Orders</span></button>
+        <button class="rs-tab" type="button" role="tab" aria-label="Wallet" aria-selected="false" data-view="payouts"><span aria-hidden="true">＄</span><span>Wallet</span></button>
+        <button class="rs-tab" type="button" role="tab" aria-label="Store" aria-selected="false" data-view="storefront"><span aria-hidden="true">⌘</span><span>Store</span></button>
+        <button class="rs-tab" type="button" role="tab" aria-label="Sub-agents" aria-selected="false" data-view="network" id="tab-network" hidden><span aria-hidden="true">♧</span><span>Sub-agents</span></button>
       </nav>
-
-      <section class="agent-view is-active" id="agent-store" data-panel="store">
-        <div class="agent-content-heading"><div><p class="agent-eyebrow">YOUR CATALOG</p><h2>Set prices &amp; sell bundles</h2></div><p>Base prices are set by NImpatech. Choose your customer price above each base.</p></div>
-        <div class="agent-network-tabs" id="agent-network-tabs" role="tablist" aria-label="Choose network"></div>
-        <div class="agent-product-grid" id="agent-product-grid"><p class="agent-loading">Loading your catalog…</p></div>
+      </div>
+      <div class="rs-content">
+      <section class="rs-panel" id="view-overview" data-view-panel="overview">
+      <section class="rs-metrics" aria-label="Key metrics">
+        <article class="rs-metric rs-metric--wallet">
+          <span class="rs-metric__label">Wallet balance</span>
+          <strong class="rs-metric__value" id="m-wallet">GHS 0.00</strong>
+          <span class="rs-metric__sub" id="m-wallet-sub">Available funds</span>
+          <button class="rs-btn rs-btn--small rs-btn--primary" id="open-fund-wallet" type="button">Fund wallet</button>
+        </article>
+        <article class="rs-metric">
+          <span class="rs-metric__label">Total profit earned</span>
+          <strong class="rs-metric__value rs-profit" id="m-profit">GHS 0.00</strong>
+          <span class="rs-metric__sub" id="m-profit-sub">Credited after delivery</span>
+          <span class="rs-metric__trend" id="profit-trend">— vs yesterday</span>
+        </article>
+        <article class="rs-metric">
+          <span class="rs-metric__label">Today's orders</span>
+          <strong class="rs-metric__value" id="m-orders-today">0</strong>
+          <span class="rs-metric__sub" id="m-orders-sub">0 successful · 0 pending</span>
+          <span class="rs-metric__trend" id="orders-trend">— vs yesterday</span>
+        </article>
+        <article class="rs-metric rs-metric--store">
+          <span class="rs-metric__label">Store status</span>
+          <strong class="rs-metric__value" id="m-store-status">Open</strong>
+          <span class="rs-metric__sub" id="m-store-sub">Accepting customer orders</span>
+          <label class="rs-switch rs-metric__toggle"><input type="checkbox" id="store-open-toggle" /><span class="rs-switch__track" aria-hidden="true"></span><span>Store open</span></label>
+        </article>
       </section>
 
-      <section class="agent-view" id="agent-orders" data-panel="orders" hidden>
-        <div class="agent-content-heading"><div><p class="agent-eyebrow">FULFILLMENT</p><h2>Order tracker</h2></div><span class="agent-refresh-note">Statuses refresh when this page loads.</span></div>
-        <div class="agent-table-wrap"><table class="agent-table"><thead><tr><th>Order</th><th>Bundle</th><th>Customer</th><th>Sale</th><th>Profit</th><th>Status</th><th>Date</th></tr></thead><tbody id="agent-orders-body"></tbody></table></div>
-        <p class="agent-empty" id="agent-orders-empty" hidden>No orders yet. Start a sale from your store.</p>
+      <section class="rs-card" aria-labelledby="chart-title">
+        <div class="rs-section-head">
+          <div>
+            <p class="rs-eyebrow">Performance</p>
+            <h2 class="rs-title" id="chart-title">Sales and profit</h2>
+          </div>
+          <div class="rs-pills" role="group" aria-label="Chart period">
+            <button class="rs-pill" type="button" data-period="7d" aria-pressed="true">7 days</button>
+            <button class="rs-pill" type="button" data-period="30d" aria-pressed="false">30 days</button>
+          </div>
+        </div>
+        <div class="rs-chart-wrap" id="chart-wrap">
+          <svg class="rs-chart" id="chart" viewBox="0 0 720 260" role="img" aria-label="Sales and profit by day or week"></svg>
+          <div class="rs-tip" id="chart-tip" hidden></div>
+        </div>
+        <div class="rs-chart-legend">
+          <span><i style="background: var(--rs-chart-bar)"></i>Sales (GHS)</span>
+          <span><i style="background: var(--rs-chart-line)"></i>Profit (GHS)</span>
+        </div>
+        <p class="rs-message" id="chart-message" role="status"></p>
+      </section>
+      <section class="rs-card" aria-labelledby="product-mix-title">
+        <div class="rs-section-head"><div><p class="rs-eyebrow">Popular products</p><h2 class="rs-title" id="product-mix-title">Top-selling networks</h2></div><span class="rs-muted">Delivered orders</span></div>
+        <div class="rs-product-mix" id="product-mix"></div>
+      </section>
       </section>
 
-      <section class="agent-view" id="agent-wallet" data-panel="transactions" hidden>
-        <div class="agent-content-heading"><div><p class="agent-eyebrow">WALLET HISTORY</p><h2>Profit transactions</h2></div><p>Margin is credited only after the bundle is delivered.</p></div>
-        <div class="agent-ledger-list" id="agent-ledger-list"></div>
-        <p class="agent-empty" id="agent-ledger-empty" hidden>No profit entries yet.</p>
+      <!-- Pricing -->
+      <section class="rs-panel" id="view-pricing" data-view-panel="pricing">
+        <div class="rs-card">
+          <div class="rs-section-head">
+            <div>
+              <p class="rs-eyebrow">Your price list</p>
+              <h2 class="rs-title">Set what your customers pay</h2>
+            </div>
+            <p class="rs-muted" id="pricing-cost-note">Your wholesale cost is shown beside each selling price. Profit appears in green.</p>
+          </div>
+          <div class="rs-pills" id="group-pills" role="tablist" aria-label="Product groups"></div>
+          <div class="rs-table-wrap" style="margin-top: 12px">
+            <table class="rs-table">
+              <thead>
+                <tr><th>Product</th><th class="num">Wholesale cost</th><th>Your selling price</th><th class="num">Profit per sale</th><th>Actions</th></tr>
+              </thead>
+              <tbody id="pricing-body"></tbody>
+            </table>
+          </div>
+          <p class="rs-empty" id="pricing-empty" hidden>No products in this group yet.</p>
+        </div>
       </section>
 
-      <p class="agent-dashboard-message" id="agent-dashboard-message" role="status"></p>
-      <footer class="dashboard-footer">NImpatech data bundles <span>·</span> Agent workspace</footer>
+      <!-- Orders -->
+      <section class="rs-panel" id="view-orders" data-view-panel="orders" hidden>
+        <div class="rs-card">
+          <div class="rs-section-head">
+            <div>
+              <p class="rs-eyebrow">Fulfilment</p>
+              <h2 class="rs-title">Orders</h2>
+            </div>
+            <button class="rs-btn rs-btn--small" id="orders-refresh" type="button">Refresh status</button>
+          </div>
+          <div class="rs-filters">
+            <label class="rs-field"><span>Search phone or order ID</span><input id="orders-q" type="search" inputmode="search" placeholder="e.g. 0241234567" autocomplete="off" /></label>
+            <label class="rs-field"><span>Product</span>
+              <select id="orders-group"><option value="">All products</option></select>
+            </label>
+            <label class="rs-field"><span>Status</span>
+              <select id="orders-status">
+                <option value="">All statuses</option>
+                <option value="delivered">Delivered</option>
+                <option value="paid_awaiting_delivery">Awaiting delivery</option>
+                <option value="delivery_review">Needs support</option>
+                <option value="delivery_failed">Failed</option>
+                <option value="awaiting_payment">Awaiting payment</option>
+              </select>
+            </label>
+          </div>
+          <div class="rs-table-wrap" style="margin-top: 12px">
+            <table class="rs-table">
+              <thead>
+                <tr><th>Order ID</th><th>Customer phone</th><th>Network &amp; package</th><th class="num">Amount paid</th><th class="num">Profit made</th><th>Timestamp</th><th>Status</th></tr>
+              </thead>
+              <tbody id="orders-body"></tbody>
+            </table>
+          </div>
+          <p class="rs-empty" id="orders-empty" hidden>No orders match these filters.</p>
+          <p class="rs-help" style="margin-top: 10px">Showing up to 100 of your most recent orders. Profit is credited once delivery is confirmed.</p>
+        </div>
+      </section>
+
+      <!-- Payouts -->
+      <section class="rs-panel" id="view-payouts" data-view-panel="payouts" hidden>
+        <div class="rs-split rs-split--three">
+          <div class="rs-card">
+            <p class="rs-eyebrow">Available</p>
+            <h2 class="rs-title" id="wallet-available">GHS 0.00</h2>
+            <p class="rs-muted" id="wallet-minimum">Minimum withdrawal GHS 20.00</p>
+            <button class="rs-btn rs-btn--primary rs-btn--block" id="open-withdraw" type="button" style="margin-top: 14px">Request withdrawal</button>
+          </div>
+          <div class="rs-card">
+            <p class="rs-eyebrow">Pending payouts</p>
+            <h2 class="rs-title" id="wallet-pending">GHS 0.00</h2>
+            <p class="rs-muted">Requests waiting for NImpatech to send the money.</p>
+          </div>
+          <div class="rs-card">
+            <p class="rs-eyebrow">How payouts work</p>
+            <p class="rs-muted">Your account name is checked against your mobile money number before you can request a withdrawal. Payouts are sent by NImpatech and marked paid with a transaction reference.</p>
+          </div>
+        </div>
+        <div class="rs-card">
+          <div class="rs-section-head"><div><p class="rs-eyebrow">Withdrawals</p><h2 class="rs-title">Payout history</h2></div></div>
+          <div class="rs-table-wrap">
+            <table class="rs-table">
+              <thead><tr><th>Requested</th><th>Account</th><th class="num">Amount</th><th>Status</th><th>Reference</th></tr></thead>
+              <tbody id="withdrawals-body"></tbody>
+            </table>
+          </div>
+          <p class="rs-empty" id="withdrawals-empty" hidden>No withdrawal requests yet.</p>
+        </div>
+        <div class="rs-card">
+          <div class="rs-section-head"><div><p class="rs-eyebrow">Wallet</p><h2 class="rs-title">Transactions</h2></div></div>
+          <div class="rs-table-wrap">
+            <table class="rs-table">
+              <thead><tr><th>Date</th><th>Description</th><th class="num">Amount</th></tr></thead>
+              <tbody id="ledger-body"></tbody>
+            </table>
+          </div>
+          <p class="rs-empty" id="ledger-empty" hidden>No wallet activity yet.</p>
+        </div>
+      </section>
+
+      <!-- Storefront -->
+      <section class="rs-panel" id="view-storefront" data-view-panel="storefront" hidden>
+        <div class="rs-split">
+          <form class="rs-card" id="store-form">
+            <p class="rs-eyebrow">Branding</p>
+            <h2 class="rs-title" style="margin-bottom: 12px">Your store details</h2>
+            <label class="rs-field"><span>Store name</span><input name="storeName" maxlength="60" required /></label>
+            <label class="rs-field"><span>WhatsApp support number</span><input name="whatsapp" type="tel" inputmode="tel" placeholder="0241234567" /><small class="rs-help">Customers reach you on WhatsApp from the floating button on your store.</small></label>
+            <label class="rs-field"><span>Store announcement</span><textarea name="announcement" maxlength="240" placeholder="e.g. Fast delivery today. MTN Mashup now available."></textarea><small class="rs-help" id="announcement-count">0 / 240</small></label>
+            <p class="rs-message" id="store-message" role="status"></p>
+            <button class="rs-btn rs-btn--primary" type="submit">Save store details</button>
+          </form>
+          <div class="rs-panel">
+            <div class="rs-card">
+              <p class="rs-eyebrow">Open or close</p>
+              <h2 class="rs-title" style="margin-bottom: 12px">Store status</h2>
+              <div class="rs-switch-row">
+                <div>
+                  <strong id="store-open-label">Store status is shown above</strong>
+                  <p class="rs-help">Closing hides your store from taking new orders right away.</p>
+                </div>
+              </div>
+              <label class="rs-field" style="margin-top: 14px"><span>Message shown when closed</span><textarea name="closedMessage" maxlength="160" placeholder="We are closed right now. Back tomorrow morning."></textarea><small class="rs-help" id="closed-count">0 / 160</small></label>
+              <button class="rs-btn" id="save-closed-message" type="button">Save closed message</button>
+              <p class="rs-message" id="closed-message-status" role="status"></p>
+            </div>
+            <div class="rs-card">
+              <p class="rs-eyebrow">Logo</p>
+              <div class="rs-inline" style="align-items: center">
+                <div class="rs-logo-preview" id="logo-preview" aria-hidden="true">N</div>
+                <div style="flex: 1 1 200px; min-width: 0">
+                  <input type="file" id="logo-file" accept="image/*" />
+                  <small class="rs-help">JPEG, PNG, or WebP. It is resized for you before upload.</small>
+                </div>
+              </div>
+              <button class="rs-btn rs-btn--primary" id="upload-logo" type="button" disabled style="margin-top: 12px">Upload logo</button>
+              <p class="rs-message" id="logo-message" role="status"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sub-agents: Tier 1 only -->
+      <section class="rs-panel" id="view-network" data-view-panel="network" hidden>
+        <div class="rs-split">
+          <div class="rs-card">
+            <p class="rs-eyebrow">Recruit</p>
+            <h2 class="rs-title">Sub-agent registration link</h2>
+            <p class="rs-muted" style="margin: 6px 0 12px">Anyone who signs up through this link joins under you as a Tier 2 sub-reseller. There is no limit on how many you can recruit. Tier 2 sub-agents cannot recruit anyone.</p>
+            <div class="rs-link-box"><code id="recruit-link">Preparing…</code><button class="rs-btn rs-btn--small rs-btn--primary" id="copy-recruit-link" type="button" disabled>Copy</button></div>
+            <form id="recruit-fee-form" class="rs-inline" style="margin-top: 14px; align-items: flex-end">
+              <label class="rs-field" style="flex: 1 1 160px"><span>Sign-up fee (GHS)</span><input name="recruitFeeGhs" type="number" min="0" max="5000" step="0.01" required /></label>
+              <button class="rs-btn" type="submit">Save fee</button>
+            </form>
+            <p class="rs-help">Use 0 for free activation. A fee is paid through Paystack and credited to your wallet.</p>
+            <p class="rs-message" id="recruit-message" role="status"></p>
+          </div>
+          <div class="rs-card">
+            <p class="rs-eyebrow">Add manually</p>
+            <h2 class="rs-title" style="margin-bottom: 8px">Create a Tier 2 sub-agent</h2>
+            <p class="rs-muted" style="margin-bottom: 14px">Set up an account and branded storefront for a new sub-agent.</p>
+            <button class="rs-btn rs-btn--primary" id="open-downline" type="button">Create sub-agent manually</button>
+          </div>
+        </div>
+
+        <div class="rs-card">
+          <div class="rs-section-head">
+            <div><p class="rs-eyebrow">Wholesale</p><h2 class="rs-title">Prices your sub-resellers pay you</h2></div>
+            <p class="rs-muted">Must be at least your admin cost. The difference is your commission on each sub-reseller sale.</p>
+          </div>
+          <div class="rs-pills" id="wholesale-pills" role="tablist" aria-label="Wholesale product groups"></div>
+          <div class="rs-table-wrap" style="margin-top: 12px">
+            <table class="rs-table">
+              <thead><tr><th>Product</th><th class="num">Your admin cost</th><th>Wholesale price</th><th class="num">Your margin per sale</th><th>Actions</th></tr></thead>
+              <tbody id="wholesale-body"></tbody>
+            </table>
+          </div>
+          <p class="rs-message" id="wholesale-message" role="status"></p>
+        </div>
+
+        <div class="rs-card">
+          <div class="rs-section-head"><div><p class="rs-eyebrow">Directory</p><h2 class="rs-title">Your sub-resellers</h2></div></div>
+          <div class="rs-table-wrap">
+            <table class="rs-table">
+              <thead><tr><th>Store</th><th>Contact</th><th class="num">Total orders</th><th class="num">Profit for you</th><th>Status</th><th>Access</th></tr></thead>
+              <tbody id="downlines-body"></tbody>
+            </table>
+          </div>
+          <p class="rs-empty" id="downlines-empty" hidden>No sub-resellers yet. Share your link or add one above.</p>
+          <p class="rs-message" id="downlines-message" role="status"></p>
+        </div>
+      </section>
+      </div>
+      </div>
+
+      <p class="rs-message" id="dash-message" role="status" aria-live="polite"></p>
+      <footer class="rs-foot">NImpatech data bundles <span aria-hidden="true">·</span> Reseller dashboard</footer>
     </main>
 
-    <dialog class="sale-dialog" id="sale-dialog">
-      <form class="sale-dialog__card" id="agent-sale-form">
-        <button class="sale-dialog__close" type="button" id="sale-dialog-close" aria-label="Close">×</button>
-        <p class="agent-eyebrow">NEW CUSTOMER ORDER</p>
-        <h2 id="sale-title">Sell a data bundle</h2>
-        <div class="sale-price-summary"><span>Base price</span><strong id="sale-base-price">GHS 0.00</strong><span>Your profit on delivery</span><strong id="sale-profit-preview">GHS 0.00</strong></div>
-        <label for="sale-price">Customer price (GHS)</label><input id="sale-price" name="salePrice" type="number" min="0.01" step="0.01" required />
-        <label for="sale-phone">Customer phone number</label><input id="sale-phone" name="phone" type="tel" inputmode="tel" placeholder="0241234567" required />
-        <label for="sale-email">Customer email for purchase receipt</label><input id="sale-email" name="email" type="email" placeholder="customer@example.com" required />
-        <p class="sale-error" id="sale-error" role="status"></p>
-        <button class="agent-primary-button" id="sale-submit" type="submit">Continue to customer payment</button>
-        <p class="agent-small-note">The customer pays the full price through Paystack. Your base-price difference is credited after delivery.</p>
+    <dialog class="rs-modal" id="withdraw-dialog" aria-labelledby="withdraw-title">
+      <form class="rs-modal__card" id="withdraw-form" method="dialog">
+        <button class="rs-modal__close" type="button" id="withdraw-close" aria-label="Close">×</button>
+        <p class="rs-eyebrow">Mobile money</p>
+        <h2 id="withdraw-title">Request a withdrawal</h2>
+        <p class="rs-muted">Money is sent by NImpatech after review.</p>
+        <label class="rs-field"><span>Amount (GHS)</span><input name="amount" type="number" step="0.01" min="0" required /></label>
+        <label class="rs-field"><span>Mobile money network</span>
+          <select name="network">
+            <option value="mtn">MTN MoMo</option>
+            <option value="telecel">Telecel Cash</option>
+            <option value="airteltigo">AT Money</option>
+          </select>
+        </label>
+        <label class="rs-field"><span>Mobile money number</span><input name="number" type="tel" inputmode="tel" placeholder="0241234567" required /></label>
+        <div class="rs-inline"><button class="rs-btn" type="button" id="verify-momo">Verify account name</button></div>
+        <div class="rs-summary" id="withdraw-summary" hidden>
+          <span>Account name</span><strong id="verified-name">—</strong>
+          <span>Available balance</span><strong id="withdraw-balance">GHS 0.00</strong>
+        </div>
+        <p class="rs-message" id="withdraw-message" role="status"></p>
+        <button class="rs-btn rs-btn--primary rs-btn--block" type="submit" id="withdraw-submit" disabled>Submit withdrawal request</button>
+      </form>
+    </dialog>
+
+    <dialog class="rs-modal" id="fund-dialog" aria-labelledby="fund-title">
+      <form class="rs-modal__card" id="fund-form" method="dialog">
+        <button class="rs-modal__close" type="button" id="fund-close" aria-label="Close">×</button>
+        <p class="rs-eyebrow">Wallet funding</p>
+        <h2 id="fund-title">Add funds to your wallet</h2>
+        <p class="rs-muted">Pay securely with Paystack. Mobile Money and card options are available at checkout.</p>
+        <label class="rs-field" style="margin-top:14px"><span>Amount (GHS)</span><input name="amount" type="number" min="10" max="5000" step="0.01" value="50.00" required /></label>
+        <p class="rs-help">Minimum GHS 10 · Maximum GHS 5,000 per top-up</p>
+        <p class="rs-message" id="fund-message" role="status"></p>
+        <button class="rs-btn rs-btn--primary rs-btn--block" type="submit" id="fund-submit">Continue to Paystack</button>
+      </form>
+    </dialog>
+
+    <dialog class="rs-modal" id="downline-dialog" aria-labelledby="downline-title">
+      <form class="rs-modal__card" id="downline-form">
+        <button class="rs-modal__close" type="button" id="downline-close" aria-label="Close">×</button>
+        <p class="rs-eyebrow">Tier 1 recruitment</p>
+        <h2 id="downline-title">Create a sub-agent</h2>
+        <label class="rs-field" style="margin-top:14px"><span>Full name</span><input name="fullName" required maxlength="90" autocomplete="name" /></label>
+        <label class="rs-field"><span>Email</span><input name="email" type="email" required autocomplete="email" /></label>
+        <label class="rs-field"><span>Phone (Ghana)</span><input name="phone" type="tel" inputmode="tel" placeholder="0241234567" required /></label>
+        <label class="rs-field"><span>Store name</span><input name="storeName" maxlength="60" placeholder="Optional" /></label>
+        <label class="rs-field"><span>Temporary password</span><input name="password" type="password" minlength="8" required autocomplete="new-password" /></label>
+        <p class="rs-message" id="downline-message" role="status"></p>
+        <button class="rs-btn rs-btn--primary rs-btn--block" type="submit">Create sub-agent</button>
+      </form>
+    </dialog>
+
+    <dialog class="rs-modal" id="sale-dialog" aria-labelledby="sale-title">
+      <form class="rs-modal__card" id="sale-form" method="dialog">
+        <button class="rs-modal__close" type="button" id="sale-close" aria-label="Close">×</button>
+        <p class="rs-eyebrow">Customer order</p>
+        <h2 id="sale-title">Sell a bundle</h2>
+        <div class="rs-summary">
+          <span>Selling price</span><strong id="sale-price-text">GHS 0.00</strong>
+          <span>Your profit on delivery</span><strong id="sale-profit-text" class="rs-profit">GHS 0.00</strong>
+        </div>
+        <label class="rs-field"><span>Customer phone</span><input name="phone" type="tel" inputmode="tel" placeholder="0241234567" required /></label>
+        <label class="rs-field"><span>Customer email (for the receipt)</span><input name="email" type="email" placeholder="customer@example.com" required /></label>
+        <p class="rs-message" id="sale-message" role="status"></p>
+        <button class="rs-btn rs-btn--primary rs-btn--block" type="submit" id="sale-submit">Continue to secure payment</button>
+        <p class="rs-help" style="margin-top: 8px">The customer pays the full price on Paystack. Your profit is credited after delivery.</p>
       </form>
     </dialog>
 
     <script src="/js/agent-dashboard.js" defer></script>
-<script src="/js/site-chrome.js" defer></script>
-<script src="/js/support-widget.js" defer></script>
-  <script src="/js/nav-drawer.js" defer></script><script src="/js/notification-bar.js" defer></script>
-</body>
+    <script src="/js/site-chrome.js" defer></script>
+    <script src="/js/support-widget.js" defer></script>
+    <script src="/js/nav-drawer.js" defer></script>
+    <script src="/js/notification-bar.js" defer></script>
+  </body>
 </html>

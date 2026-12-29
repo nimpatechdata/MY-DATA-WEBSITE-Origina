@@ -107,7 +107,7 @@ async function listResellers(_req, res) {
     const admin = supabase.getAdminClient();
     const [profilesResult, usersResult, state] = await Promise.all([
       admin.from("agent_profiles")
-        .select("user_id, full_name, phone, membership_status, membership_source, created_at")
+        .select("user_id, full_name, phone, membership_status, membership_source, created_at, tier, referred_by, store_slug, store_name, wallet_balance")
         .order("created_at", { ascending: false })
         .limit(500),
       admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
@@ -115,16 +115,28 @@ async function listResellers(_req, res) {
     ]);
     if (profilesResult.error) throw profilesResult.error;
     if (usersResult.error) throw usersResult.error;
+    const profiles = profilesResult.data || [];
     const emails = new Map((usersResult.data?.users || []).map((user) => [user.id, user.email]));
+    const names = new Map(profiles.map((profile) => [profile.user_id, profile.full_name]));
+    const downlines = new Map();
+    for (const profile of profiles) {
+      if (profile.referred_by) downlines.set(profile.referred_by, (downlines.get(profile.referred_by) || 0) + 1);
+    }
     return res.json({
       agentStoresOpen: state.agentStoresOpen,
-      resellers: (profilesResult.data || []).map((profile) => ({
+      resellers: profiles.map((profile) => ({
         userId: profile.user_id,
         fullName: profile.full_name,
         phone: profile.phone,
         email: emails.get(profile.user_id) || null,
         status: profile.membership_status,
         source: profile.membership_source,
+        tier: profile.tier || 1,
+        uplineName: profile.referred_by ? (names.get(profile.referred_by) || "Upline") : null,
+        downlineCount: downlines.get(profile.user_id) || 0,
+        storeSlug: profile.store_slug || null,
+        storeName: profile.store_name || null,
+        walletBalance: Number(profile.wallet_balance || 0),
         storeOpen: !state.closedResellers[profile.user_id]
       }))
     });

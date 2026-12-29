@@ -1,5 +1,6 @@
 const crypto = require("crypto");
 const supabase = require("./supabaseClient");
+const { parseImageDataUrl } = require("./imageUpload");
 const { readSiteSettings, writeSiteSettingsKey } = require("../store/siteConfig");
 
 const CONFIG_KEY = "banners";
@@ -7,22 +8,6 @@ const BUCKET = process.env.BANNER_STORAGE_BUCKET || "storefront-banners";
 const MAX_BANNERS = 20;
 // Vercel caps request bodies near 4.5 MB, so the browser compresses uploads to fit under this limit.
 const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
-// Magic-byte signatures; the declared MIME type alone is never trusted.
-const IMAGE_TYPES = {
-  "image/png": { ext: "png", test: (b) => b.length > 8 && b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) },
-  "image/jpeg": { ext: "jpg", test: (b) => b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff },
-  "image/webp": { ext: "webp", test: (b) => b.length > 12 && b.subarray(0, 4).toString("ascii") === "RIFF" && b.subarray(8, 12).toString("ascii") === "WEBP" },
-  "image/gif": { ext: "gif", test: (b) => b.length > 6 && ["GIF87a", "GIF89a"].includes(b.subarray(0, 6).toString("ascii")) },
-  "image/heic": { ext: "heic", test: (b) => isIsoBrand(b, ["heic", "heix", "heim", "heis", "mif1", "msf1"]) },
-  "image/heif": { ext: "heif", test: (b) => isIsoBrand(b, ["heif", "mif1", "msf1"]) },
-  "image/avif": { ext: "avif", test: (b) => isIsoBrand(b, ["avif", "avis"]) }
-};
-
-// HEIC/HEIF/AVIF are ISO-BMFF containers: bytes 4-8 read "ftyp" and the brand follows.
-function isIsoBrand(buffer, brands) {
-  return buffer.length > 12 && buffer.subarray(4, 8).toString("ascii") === "ftyp" && brands.includes(buffer.subarray(8, 12).toString("ascii"));
-}
-
 function httpError(message, statusCode) {
   const error = new Error(message);
   error.statusCode = statusCode;
@@ -139,18 +124,16 @@ async function reorderBanners(ids) {
 
 // Accepts a data URL, checks size and real image signature, then stores it in Supabase Storage.
 async function uploadBannerImage(dataUrl) {
-  const match = String(dataUrl || "").match(/^data:(image\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/i);
-  const declared = match ? match[1].toLowerCase() : "";
-  if (!match || !IMAGE_TYPES[declared]) throw httpError("Upload a photo (JPEG, PNG, WebP, GIF, HEIC, or AVIF).", 400);
-  const type = IMAGE_TYPES[declared];
-  const buffer = Buffer.from(match[2].replace(/\s/g, ""), "base64");
-  if (!buffer.length) throw httpError("The image is empty.", 400);
-  if (buffer.length > MAX_IMAGE_BYTES) throw httpError("Banner images must be 3 MB or smaller after compression.", 400);
-  if (!type.test(buffer)) throw httpError("That file is not a valid image.", 400);
+  const { buffer, contentType, ext } = parseImageDataUrl(dataUrl, {
+    maxBytes: MAX_IMAGE_BYTES,
+    unsupportedMessage: "Upload a photo (JPEG, PNG, WebP, GIF, HEIC, or AVIF).",
+    tooLargeMessage: "Banner images must be 3 MB or smaller after compression.",
+    invalidMessage: "That file is not a valid image."
+  });
 
-  const path = `banners/${crypto.randomUUID()}.${type.ext}`;
+  const path = `banners/${crypto.randomUUID()}.${ext}`;
   const storage = supabase.getAdminClient().storage.from(BUCKET);
-  const { error } = await storage.upload(path, buffer, { contentType: declared, cacheControl: "31536000", upsert: false });
+  const { error } = await storage.upload(path, buffer, { contentType, cacheControl: "31536000", upsert: false });
   if (error) throw httpError("Could not store the banner image. Check the storefront-banners storage bucket.", 503);
   return storage.getPublicUrl(path).data.publicUrl;
 }

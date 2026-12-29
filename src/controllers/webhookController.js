@@ -2,6 +2,49 @@ const checkoutController = require("./checkoutController");
 const paymentService = require("../services/paymentService");
 const orders = require("../store/orders");
 const crypto = require("crypto");
+const agentOrders = require("../services/agentOrders");
+const supabase = require("../services/supabaseClient");
+
+// Sub-agent storefront and dashboard sales are paid through the same Paystack account. A charge.success
+// for one of them completes it here, so payment is recorded even if the customer never returns to the site.
+async function handleSubAgentPayment(reference, res) {
+  const admin = supabase.getAdminClient();
+  const agentOrder = await agentOrders.findOrderByReference(admin, reference);
+  if (!agentOrder) return res.json({ received: true, processed: false });
+  try {
+    const result = await agentOrders.fulfilAgentOrder({ admin, order: agentOrder, reference });
+    return res.json({ received: true, processed: true, kind: "sub_agent", status: result.order?.status || null });
+  } catch (error) {
+    // Business rejections (already processed, mismatched reference) are final. Acknowledge them so Paystack does not retry.
+    if (error.statusCode && error.statusCode < 500) {
+      return res.json({ received: true, processed: false, reason: error.message });
+    }
+    throw error;
+  }
+}
+
+async function handleAgentWalletTopup(reference, res) {
+  const admin = supabase.getAdminClient();
+  const { data: topup, error } = await admin.from("agent_wallet_topups")
+    .select("id, amount, status")
+    .eq("paystack_reference", reference)
+    .maybeSingle();
+  if (error) throw error;
+  if (!topup) return false;
+  if (topup.status === "paid") {
+    res.json({ received: true, processed: true, kind: "agent_wallet_topup", status: "paid" });
+    return true;
+  }
+  const verification = await paymentService.verifyPayment(reference, reference, Number(topup.amount));
+  if (!verification.paid) {
+    res.json({ received: true, processed: false, kind: "agent_wallet_topup", status: "unverified" });
+    return true;
+  }
+  const { error: creditError } = await admin.rpc("credit_agent_wallet_topup", { p_reference: reference });
+  if (creditError) throw creditError;
+  res.json({ received: true, processed: true, kind: "agent_wallet_topup", status: "paid" });
+  return true;
+}
 
 async function handlePaymentWebhook(req, res) {
   const rawBody = req.rawBody;
@@ -28,7 +71,10 @@ async function handlePaymentWebhook(req, res) {
 
   try {
     const order = await orders.getOrderByPaymentReference(reference);
-    if (!order) return res.json({ received: true, processed: false });
+    if (!order) {
+      if (await handleAgentWalletTopup(reference, res)) return;
+      return handleSubAgentPayment(reference, res);
+    }
 
     return checkoutController.confirmPayment(
       { body: { orderId: order.id, reference } },
