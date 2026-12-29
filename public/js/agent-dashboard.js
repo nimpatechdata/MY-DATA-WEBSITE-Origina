@@ -605,9 +605,9 @@ function renderStorefront(data) {
   form.elements.storeName.value = profile.storeName || profile.fullName || "";
   form.elements.whatsapp.value = profile.storeWhatsapp ? `0${String(profile.storeWhatsapp).slice(3)}` : "";
   form.elements.announcement.value = profile.storeAnnouncement || "";
-  form.elements.closedMessage.value = profile.storeClosedMessage || "";
+  $("closed-message-input").value = profile.storeClosedMessage || "";
   $("announcement-count").textContent = `${form.elements.announcement.value.length} / 240`;
-  $("closed-count").textContent = `${form.elements.closedMessage.value.length} / 160`;
+  $("closed-count").textContent = `${$("closed-message-input").value.length} / 160`;
   $("store-open-toggle").checked = profile.storeOpen !== false;
   $("store-open-label").textContent = profile.storeOpen !== false ? "Your store is open" : "Your store is closed";
   if (profile.storeLogoUrl) {
@@ -989,6 +989,9 @@ const storeForm = $("store-form");
 storeForm.addEventListener("input", (event) => {
   if (event.target.name === "announcement") $("announcement-count").textContent = `${event.target.value.length} / 240`;
 });
+$("closed-message-input").addEventListener("input", (event) => {
+  $("closed-count").textContent = `${event.target.value.length} / 160`;
+});
 storeForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
@@ -1034,7 +1037,7 @@ $("save-closed-message").addEventListener("click", async () => {
   const button = $("save-closed-message");
   button.disabled = true;
   try {
-    await apiRequest("/api/agents/store", { method: "PUT", body: JSON.stringify({ closedMessage: storeForm.elements.closedMessage.value }) });
+    await apiRequest("/api/agents/store", { method: "PUT", body: JSON.stringify({ closedMessage: $("closed-message-input").value }) });
     setMessage("closed-message-status", "Closed message saved.", "success");
   } catch (error) {
     setMessage("closed-message-status", error.message);
