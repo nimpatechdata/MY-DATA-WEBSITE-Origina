@@ -115,7 +115,7 @@ function renderParentReseller(data) {
     return;
   }
 
-  const parentName = parentReseller?.storeName || "Your reseller";
+  const parentName = parentReseller?.storeName || "Main account";
   const storeUrl = parentReseller?.storeUrl || "";
   const mark = String(parentName).trim().match(/[A-Za-z0-9]/)?.[0].toUpperCase() || "R";
 
@@ -135,7 +135,7 @@ function renderParentReseller(data) {
   const headerStoreLink = $("header-store-link");
   headerStoreLink.hidden = !storeUrl || previewMode;
   headerStoreLink.href = storeUrl || "#";
-  headerStoreLink.textContent = "Parent reseller store";
+  headerStoreLink.textContent = "Main account store";
   headerStoreLink.title = `Open ${parentName}`;
 
   $("dashboard-footer").textContent = `${parentName} · Reseller dashboard`;
@@ -164,7 +164,7 @@ const STATUS_BADGES = {
   owner_closed: ["Store closed", "rs-badge--closed"],
   admin_closed: ["Store paused", "rs-badge--paused"],
   network_closed: ["Store paused", "rs-badge--paused"],
-  upline_inactive: ["Paused by your reseller", "rs-badge--paused"],
+  upline_inactive: ["Paused by your main account", "rs-badge--paused"],
   inactive: ["Membership pending", "rs-badge--closed"]
 };
 
@@ -487,7 +487,7 @@ function pricingRow(item) {
   ]);
   const baseCell = cell("Base cost", [
     el("strong", {}, money(item.baseCost)),
-    el("small", { class: "rs-help", style: "display:block" }, state.data.profile.tier === 2 ? "Your reseller's price" : "Admin base cost")
+    el("small", { class: "rs-help", style: "display:block" }, state.data.profile.tier === 2 ? "Main account price" : "Admin base cost")
   ], "num");
   const priceCell = cell("Your selling price", [input, note], "rs-table__wide");
   const profitCell = cell("Profit per sale", profit, "num");
@@ -821,7 +821,7 @@ function renderAll(data) {
   $("pricing-base-heading").textContent = isTier1 ? "Admin base cost" : "Reseller base price";
   $("pricing-cost-note").textContent = isTier1
     ? "Your price is also the base price for your sub-resellers. Your margin is credited after delivery."
-    : "Your reseller's saved price is your base. Any amount you add above it is your profit after delivery.";
+    : "Your main account's saved price is your base. Any amount you add above it is your profit after delivery.";
   renderHero(data);
   renderParentReseller(data);
   renderMetrics(data);
