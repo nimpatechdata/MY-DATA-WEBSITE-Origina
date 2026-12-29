@@ -149,6 +149,7 @@ router.put("/admin/resellers/:userId/store", adminController.requireAdmin, safeR
 router.post("/admin/create-reseller", adminController.requireAdmin, safeRoute(adminStoreController.createFreeReseller));
 router.put("/admin/resellers/:userId/status", adminController.requireAdmin, safeRoute(adminNetworkController.setAccountStatus));
 router.get("/admin/withdrawals", adminController.requireAdmin, safeRoute(adminNetworkController.listWithdrawals));
+router.get("/admin/recruitment-earnings", adminController.requireAdmin, safeRoute(adminNetworkController.listRecruitmentEarnings));
 router.put("/admin/withdrawals/:id", adminController.requireAdmin, safeRoute(adminNetworkController.reviewWithdrawal));
 router.get("/admin/agent-orders/manual", adminController.requireAdmin, safeRoute(adminNetworkController.listManualOrders));
 router.post("/admin/agent-orders/:id/mark-delivered", adminController.requireAdmin, safeRoute(adminNetworkController.markOrderDelivered));

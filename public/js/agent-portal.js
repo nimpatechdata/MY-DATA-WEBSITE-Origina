@@ -91,7 +91,7 @@ loginForm.addEventListener("submit", async (event) => {
     });
     sessionStorage.setItem("nimpatech-agent-token", result.accessToken);
     if (result.membershipPending) {
-      showFormMessage(message, "Your account is pending the GHS 50 membership payment. Use the button below to continue.");
+      showFormMessage(message, "Your account is pending its registration payment. Use the button below to continue.");
       document.getElementById("retry-membership").hidden = false;
       button.disabled = false;
       return;

@@ -45,6 +45,15 @@ const saveStore = safeHandler(async (req, res) => {
   if (body.announcement !== undefined) {
     updates.store_announcement = agentStore.cleanText(body.announcement, agentStore.ANNOUNCEMENT_MAX);
   }
+  if (body.customBio !== undefined) {
+    updates.custom_bio = agentStore.cleanText(body.customBio, agentStore.CUSTOM_BIO_MAX);
+  }
+  if (body.whatsappGroupUrl !== undefined) {
+    if (profile.tier !== 1) throw httpError("Only Tier 1 resellers can set a WhatsApp community link.", 403);
+    const groupUrl = agentStore.normalizeWhatsappGroupUrl(body.whatsappGroupUrl);
+    if (groupUrl === undefined) throw httpError("Enter a valid WhatsApp invite link from chat.whatsapp.com.", 400);
+    updates.whatsapp_group_url = groupUrl;
+  }
   if (body.closedMessage !== undefined) {
     updates.store_closed_message = agentStore.cleanText(body.closedMessage, agentStore.CLOSED_MESSAGE_MAX);
   }
@@ -54,7 +63,7 @@ const saveStore = safeHandler(async (req, res) => {
   if (body.recruitFeeGhs !== undefined) {
     if (profile.tier !== 1) throw httpError("Only Tier 1 sub-agents set a recruitment fee.", 403);
     const fee = round2(body.recruitFeeGhs);
-    if (!Number.isFinite(fee) || fee < 0 || fee > 5000) throw httpError("Enter a recruitment fee between GHS 0 and GHS 5,000. Use 0 for free activation.", 400);
+    if (!Number.isFinite(fee) || fee < 0 || fee > 50) throw httpError("Enter a recruitment fee between GHS 0 and GHS 50. Use 0 for free activation.", 400);
     updates.recruit_fee_ghs = fee;
   }
   if (Object.keys(updates).length === 0) throw httpError("Nothing to save.", 400);
@@ -70,6 +79,8 @@ const saveStore = safeHandler(async (req, res) => {
     storeName: data.store_name,
     storeWhatsapp: data.store_whatsapp,
     storeAnnouncement: data.store_announcement,
+    customBio: data.custom_bio,
+    whatsappGroupUrl: data.whatsapp_group_url,
     storeClosedMessage: data.store_closed_message,
     storeOpen: data.store_open !== false,
     recruitFeeGhs: round2(data.recruit_fee_ghs)
@@ -145,7 +156,10 @@ const listDownlines = safeHandler(async (req, res) => {
 }, "Could not load your sub-agents.");
 
 const createDownline = safeHandler(async (req, res) => {
-  const { admin, user } = await identityOf(req);
+  const { admin, user, profile } = await identityOf(req);
+  if (Number(profile.recruit_fee_ghs || 0) > 0) {
+    throw httpError("Manual creation is available for free recruitment. Share your registration link so paid sign-ups can complete checkout.", 400);
+  }
   const body = req.body || {};
   const fullName = agentStore.cleanText(body.fullName, 90);
   const email = String(body.email || "").trim().toLowerCase();

@@ -10,6 +10,7 @@ const RESERVED_SLUGS = new Set([
 const STORE_NAME_MAX = 60;
 const ANNOUNCEMENT_MAX = 240;
 const CLOSED_MESSAGE_MAX = 160;
+const CUSTOM_BIO_MAX = 400;
 
 function cleanText(value, max) {
   return String(value ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max);
@@ -56,6 +57,18 @@ function normalizeWhatsapp(input) {
   return undefined;
 }
 
+function normalizeWhatsappGroupUrl(input) {
+  const value = String(input ?? "").trim();
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || !["chat.whatsapp.com", "www.whatsapp.com"].includes(url.hostname.toLowerCase())) return undefined;
+    return url.toString();
+  } catch (_error) {
+    return undefined;
+  }
+}
+
 // Store-open decision. The admin switches win over the agent's own switch.
 // Order: account status, network master switch, admin per-store switch, owner switch, upline status.
 function storeStatus({ profile, adminState, uplineActive = true }) {
@@ -93,6 +106,10 @@ function publicStore(profile, status, siteUrl) {
     logoUrl: profile.store_logo_url || null,
     whatsapp: profile.store_whatsapp || null,
     announcement: profile.store_announcement || "",
+    customBio: profile.custom_bio || "",
+    whatsappGroupUrl: profile.tier === 1 ? profile.whatsapp_group_url || null : null,
+    tier: Number(profile.tier) || 1,
+    recruitFeeGhs: profile.tier === 1 ? Number(profile.recruit_fee_ghs || 0) : 0,
     open: status.open,
     statusReason: status.reason,
     closedMessage: status.open ? "" : status.message,
@@ -104,12 +121,14 @@ module.exports = {
   STORE_NAME_MAX,
   ANNOUNCEMENT_MAX,
   CLOSED_MESSAGE_MAX,
+  CUSTOM_BIO_MAX,
   RESERVED_SLUGS,
   cleanText,
   slugBase,
   isValidSlug,
   reserveStoreSlug,
   normalizeWhatsapp,
+  normalizeWhatsappGroupUrl,
   storeStatus,
   storeUrl,
   publicStore

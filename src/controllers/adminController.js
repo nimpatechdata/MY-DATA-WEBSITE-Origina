@@ -267,13 +267,15 @@ const defaultSiteSettings = {
 function clampFee(value) {
   const fee = Number(value);
   if (!Number.isFinite(fee) || fee < 0) return 50;
-  return Math.min(Math.round(fee * 100) / 100, 10000);
+  return Math.min(Math.round(fee * 100) / 100, 50);
 }
 
 async function siteSettings(_req, res) {
   try {
     const settings = await readSettings();
-    return res.json({ ...defaultSiteSettings, ...(settings?.site_settings || {}) });
+    const result = { ...defaultSiteSettings, ...(settings?.site_settings || {}) };
+    result.membershipFeeGhs = clampFee(result.membershipFeeGhs);
+    return res.json(result);
   } catch (error) {
     console.error("Site settings listing failed:", error.message);
     return res.json(defaultSiteSettings);

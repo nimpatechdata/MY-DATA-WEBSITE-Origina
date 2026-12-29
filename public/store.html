@@ -3,11 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0f1f3d" />
-    <meta name="description" content="Buy data bundles from this NImpatech sub-agent store. Secure checkout by Paystack." />
-    <title>Store · NImpatech data bundles</title>
-    <link rel="icon" type="image/svg+xml" href="/img/favicon.svg" />
-    <link rel="apple-touch-icon" href="/img/favicon.svg" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="description" content="Buy data bundles from this independent reseller storefront." />
+    <title>Store</title>
+    <link id="store-favicon" rel="icon" type="image/svg+xml" href="" />
+    <link id="store-touch-icon" rel="apple-touch-icon" href="" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -18,7 +18,7 @@
   <body class="rs-page store-page">
     <header class="rs-header">
       <div class="rs-header__inner">
-        <a class="rs-brand" href="/"><img src="/img/logo.svg" alt="NImpatech logo" width="30" height="30" /><span>NImpatech <strong>data bundles</strong></span></a>
+        <a class="rs-brand rs-store-header-brand" id="store-header-brand" href="#store-main" aria-label="Store home"><span class="rs-store-header-logo" id="store-header-logo" aria-hidden="true">S</span><span id="store-header-name">Store</span></a>
         <span class="rs-header__spacer"></span>
         <div class="header-actions">
           <form class="rs-track-quick" id="header-track-form">
@@ -27,6 +27,7 @@
             <button type="submit">Track</button>
           </form>
           <a class="rs-header__link rs-track-link" href="#track">Track order</a>
+          <button class="rs-btn rs-btn--small rs-btn--primary" type="button" id="become-agent-header" hidden>Become a Reseller / Agent</button>
         </div>
       </div>
     </header>
@@ -34,11 +35,12 @@
     <main class="rs-wrap" id="store-main">
       <section class="rs-card rs-store-hero" id="store-hero" aria-live="polite">
         <div class="rs-store-brand">
-          <div class="rs-store-brand__logo" id="store-logo" aria-hidden="true">N</div>
+          <div class="rs-store-brand__logo" id="store-logo" aria-hidden="true">S</div>
           <div style="min-width: 0">
-            <p class="rs-eyebrow">Authorised NImpatech store</p>
+            <p class="rs-eyebrow" id="store-eyebrow">Storefront</p>
             <h1 id="store-name">Loading store…</h1>
             <p class="rs-muted" id="store-sub">One moment while we fetch the latest prices.</p>
+            <p class="rs-store-bio" id="store-bio" hidden></p>
           </div>
         </div>
         <div class="rs-hero__store" style="justify-self: start">
@@ -50,6 +52,7 @@
           <span>Track your order here</span>
         </div>
         <p class="rs-announce" id="store-announce" hidden></p>
+        <a class="rs-community-banner" id="community-banner" href="#" target="_blank" rel="noopener noreferrer" hidden><span aria-hidden="true">✦</span><span><strong>Join Our WhatsApp Community</strong><small>Get store updates and bundle announcements</small></span><span aria-hidden="true">↗</span></a>
         <p class="rs-closed-note" id="store-closed" hidden></p>
       </section>
 
@@ -84,7 +87,7 @@
         <div class="rs-track-result" id="track-results"></div>
       </section>
 
-      <p class="rs-foot">Secure checkout by Paystack <span aria-hidden="true">·</span> Powered by NImpatech</p>
+      <footer class="rs-store-footer" id="store-footer"><strong id="footer-store-name"></strong><p id="footer-bio" hidden></p><a id="footer-whatsapp" href="#" hidden></a><button class="rs-btn rs-btn--primary" type="button" id="become-agent-footer" hidden>Become a Reseller / Agent</button></footer>
     </main>
 
     <a class="rs-floating-whatsapp" id="whatsapp-fab" href="#" target="_blank" rel="noopener" hidden aria-label="Chat with the store on WhatsApp">
@@ -110,7 +113,24 @@
       </form>
     </dialog>
 
+    <dialog class="rs-modal" id="agent-signup-dialog" aria-labelledby="agent-signup-title">
+      <form class="rs-modal__card" id="agent-signup-form">
+        <button class="rs-modal__close" type="button" id="agent-signup-close" aria-label="Close">×</button>
+        <p class="rs-eyebrow" id="signup-store-label">Join this community</p>
+        <h2 id="agent-signup-title">Become a Reseller / Agent</h2>
+        <div class="rs-signup-brand"><span class="rs-signup-brand__logo" id="signup-store-logo" aria-hidden="true">S</span><strong id="signup-store-name"></strong></div>
+        <p class="rs-muted" id="signup-description">Create your own Tier 2 store under this reseller.</p>
+        <label class="rs-field"><span>Full name</span><input name="fullName" autocomplete="name" maxlength="90" required /></label>
+        <label class="rs-field"><span>Store name</span><input name="storeName" maxlength="60" required /></label>
+        <label class="rs-field"><span>Email</span><input name="email" type="email" autocomplete="email" required /></label>
+        <label class="rs-field"><span>Phone number</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0241234567" required /></label>
+        <label class="rs-field"><span>WhatsApp number</span><input name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder="0241234567" required /></label>
+        <label class="rs-field"><span>Password</span><input name="password" type="password" autocomplete="new-password" minlength="8" required /></label>
+        <p class="rs-message" id="agent-signup-message" role="status"></p>
+        <button class="rs-btn rs-btn--primary rs-btn--block" id="agent-signup-submit" type="submit">Continue to payment</button>
+      </form>
+    </dialog>
+
     <script src="/js/store.js" defer></script>
-    <script src="/js/nav-drawer.js" defer></script>
   </body>
 </html>

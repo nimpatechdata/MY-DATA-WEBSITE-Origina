@@ -4,7 +4,7 @@ const supabase = require("./supabaseClient");
 const PROFILE_COLUMNS = [
   "user_id", "full_name", "phone", "membership_status", "membership_source", "wallet_balance", "created_at",
   "referred_by", "tier", "store_slug", "store_name", "store_logo_url", "store_whatsapp",
-  "store_announcement", "store_closed_message", "store_open", "recruit_fee_ghs"
+  "store_announcement", "store_closed_message", "store_open", "recruit_fee_ghs", "custom_bio", "whatsapp_group_url"
 ].join(", ");
 
 function httpError(message, statusCode) {

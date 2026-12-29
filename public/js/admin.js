@@ -7,7 +7,27 @@ const dashboardError = document.getElementById("dashboard-error");
 const logout = document.getElementById("logout");
 const statusLabels = { awaiting_payment: "Attempted · unpaid", payment_failed: "Payment failed", processing: "Processing", paid_awaiting_delivery: "Awaiting delivery", delivered: "Delivered", delivery_failed: "Delivery failed", delivery_review: "Needs review", demo_pending: "Demo" };
 
-function showDashboard() { loginPanel.hidden = true; dashboard.hidden = false; logout.hidden = false; if (!document.getElementById("agent-preview-link")) { const link = document.createElement("a"); link.id = "agent-preview-link"; link.className = "btn btn-ghost"; link.href = "/agents/dashboard?preview=1"; link.textContent = "Preview sub-agent store"; document.querySelector(".admin-overview").append(link); } if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); loadOrders(); loadPrices(); loadSiteSettings().catch((error) => { document.getElementById("settings-error").textContent = error.message; }); }
+function ensureRecruitmentPanel() {
+  if (document.getElementById("recruitment-earnings-panel")) return;
+  const panel = document.createElement("section");
+  panel.className = "panel admin-table-panel";
+  panel.id = "recruitment-earnings-panel";
+  panel.innerHTML = '<div class="admin-table-tools"><div><h2>Tier 2 recruitment earnings</h2><p class="lead">The platform share of paid Tier 2 sign-ups. Showing the latest 500 entries.</p></div><button class="btn btn-ghost" type="button" id="refresh-recruitment-earnings">Refresh</button></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Date</th><th>Tier 1 reseller</th><th>Tier 2 recruit</th><th>Platform share</th></tr></thead><tbody id="recruitment-earnings-body"></tbody></table></div><p class="error" id="recruitment-earnings-error"></p>';
+  const pricePanel = document.querySelector(".price-panel");
+  dashboard.insertBefore(panel, pricePanel?.nextSibling || null);
+  document.getElementById("refresh-recruitment-earnings").addEventListener("click", () => loadRecruitmentEarnings());
+}
+async function loadRecruitmentEarnings() {
+  ensureRecruitmentPanel();
+  const errorNode = document.getElementById("recruitment-earnings-error");
+  errorNode.textContent = "Loading...";
+  const response = await fetch("/api/admin/recruitment-earnings");
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Could not load recruitment earnings.");
+  document.getElementById("recruitment-earnings-body").innerHTML = (data.earnings || []).map((row) => `<tr><td>${formatDate(row.createdAt)}</td><td>${escapeHtml(row.reseller)}</td><td>${escapeHtml(row.recruit)}</td><td>GHS ${Number(row.amount || 0).toFixed(2)}</td></tr>`).join("") || '<tr><td colspan="4">No recruitment payments recorded yet.</td></tr>';
+  errorNode.textContent = "";
+}
+function showDashboard() { loginPanel.hidden = true; dashboard.hidden = false; logout.hidden = false; if (!document.getElementById("agent-preview-link")) { const link = document.createElement("a"); link.id = "agent-preview-link"; link.className = "btn btn-ghost"; link.href = "/agents/dashboard?preview=1"; link.textContent = "Preview sub-agent store"; document.querySelector(".admin-overview").append(link); } if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); loadOrders(); loadPrices(); loadRecruitmentEarnings().catch((error) => { const node = document.getElementById("recruitment-earnings-error"); if (node) node.textContent = error.message; }); loadSiteSettings().catch((error) => { document.getElementById("settings-error").textContent = error.message; }); }
 async function loadOrders() {
   dashboardError.textContent = "Loading…";
   const response = await fetch("/api/admin/activity");

@@ -28,7 +28,7 @@ async function currentMembershipFee() {
   try {
     const settings = await readSiteSettings();
     const fee = Number(settings?.site_settings?.membershipFeeGhs);
-    return Number.isFinite(fee) && fee >= 0 ? fee : MEMBERSHIP_FEE_GHS;
+    return Number.isFinite(fee) && fee >= 0 ? Math.min(50, fee) : MEMBERSHIP_FEE_GHS;
   } catch (_error) {
     return MEMBERSHIP_FEE_GHS;
   }
@@ -221,42 +221,51 @@ async function queryOrders(admin, agentId, filters = {}) {
 const enroll = safeHandler(async (req, res) => {
   const { fullName, email, phone, password } = req.body || {};
   const name = String(fullName || "").trim().slice(0, 90);
+  const requestedStoreName = agentStore.cleanText(req.body?.storeName, agentStore.STORE_NAME_MAX);
+  const storeName = requestedStoreName || name.slice(0, 60);
+  const whatsapp = agentStore.normalizeWhatsapp(req.body?.whatsapp);
   const referrerId = String(req.body?.referrerId || "").trim();
+  const referrerSlug = String(req.body?.referrerSlug || "").trim().toLowerCase();
   if (!name || !EMAIL_PATTERN.test(String(email || "").trim()) || !phone || String(password || "").length < 8) {
     throw httpError("Enter your name, email, phone number, and a password of at least 8 characters.", 400);
   }
 
   const normalizedPhone = normalizeGhanaNumber(phone);
   if (!isValidGhanaMobile(normalizedPhone)) throw httpError("Enter a valid Ghana mobile number.", 400);
+  if (whatsapp === undefined) throw httpError("Enter a valid Ghana WhatsApp number.", 400);
+  if (storeName.length < 2) throw httpError("Enter a store name with at least 2 characters.", 400);
 
   const admin = supabase.getAdminClient();
   let referrer = null;
-  if (referrerId) {
-    if (!UUID_PATTERN.test(referrerId)) throw httpError("This reseller invitation link is invalid.", 400);
-    const { data, error } = await admin.from("agent_profiles")
-      .select("user_id, tier, membership_status, recruit_fee_ghs")
-      .eq("user_id", referrerId)
-      .maybeSingle();
+  if (referrerId || referrerSlug) {
+    if (referrerSlug && !agentStore.isValidSlug(referrerSlug)) throw httpError("This reseller invitation link is invalid.", 400);
+    if (referrerId && !UUID_PATTERN.test(referrerId)) throw httpError("This reseller invitation link is invalid.", 400);
+    let query = admin.from("agent_profiles")
+      .select("user_id, tier, membership_status, recruit_fee_ghs");
+    query = referrerSlug ? query.eq("store_slug", referrerSlug) : query.eq("user_id", referrerId);
+    const { data, error } = await query.maybeSingle();
     if (error) throw error;
     if (!data || data.membership_status !== "active") throw httpError("This reseller invitation is no longer active.", 400);
     if (data.tier !== 1) throw httpError("This invitation belongs to a sub-agent who cannot recruit. Ask your upline for a new link.", 400);
+    if (requestedStoreName.length < 2) throw httpError("Enter a store name with at least 2 characters.", 400);
+    if (!whatsapp) throw httpError("Enter a WhatsApp number for your storefront.", 400);
     referrer = data;
   }
 
-  const fee = referrer ? round2(referrer.recruit_fee_ghs) : await currentMembershipFee();
+  const fee = referrer ? round2(referrer.recruit_fee_ghs) : Math.min(50, await currentMembershipFee());
+  if (fee < 0 || fee > 50) throw httpError("The registration fee must be between GHS 0 and GHS 50.", 400);
   const freeActivation = Boolean(referrer) && fee === 0;
   if (!freeActivation && !paymentService.isConfigured()) {
     throw httpError("Paystack must be configured before sub-agent enrollment.", 503);
   }
 
   const userEmail = String(email).trim().toLowerCase();
-  const storeName = name.slice(0, 60);
   const slug = await agentStore.reserveStoreSlug(admin, storeName, null);
   const { data: userData, error: userError } = await admin.auth.admin.createUser({
     email: userEmail,
     password,
     email_confirm: true,
-    user_metadata: { full_name: name, phone: normalizedPhone }
+    user_metadata: { full_name: name, phone: normalizedPhone, whatsapp }
   });
   if (userError) throw httpError(userError.message, 400);
 
@@ -268,7 +277,8 @@ const enroll = safeHandler(async (req, res) => {
     membership_source: freeActivation ? "referral_free" : "payment",
     referred_by: referrer ? referrer.user_id : null,
     store_name: storeName,
-    store_slug: slug
+    store_slug: slug,
+    store_whatsapp: whatsapp
   });
   if (profileError) {
     await admin.auth.admin.deleteUser(userData.user.id).catch(() => {});
@@ -290,7 +300,7 @@ const enroll = safeHandler(async (req, res) => {
     id: reference,
     email: userEmail,
     priceGhs: fee,
-    callbackUrl: makeCallbackUrl("/agent-membership-success.html", { reference }),
+    callbackUrl: makeCallbackUrl(`/store/${encodeURIComponent(slug)}`, { membershipReference: reference }),
     metadata: { purpose: referrer ? "sub_agent_recruit_fee" : "sub_agent_membership", userId: userData.user.id }
   });
   if (payment.demo) throw httpError("Live Paystack checkout is required to activate an agent account.", 503);
@@ -364,7 +374,7 @@ const retryMembership = safeHandler(async (req, res) => {
   if (profile.membership_status === "active") return res.status(409).json({ error: "Membership is already active." });
   if (profile.membership_status === "suspended") throw httpError("This sub-agent account is suspended. Contact support.", 403);
 
-  const fee = profile.referred_by ? await recruitFeeFor(admin, profile.referred_by) : await currentMembershipFee();
+  const fee = Math.min(50, profile.referred_by ? await recruitFeeFor(admin, profile.referred_by) : await currentMembershipFee());
   if (profile.referred_by && fee === 0) {
     await admin.from("agent_profiles")
       .update({ membership_status: "active", membership_source: "referral_free" })
@@ -444,7 +454,7 @@ const getDashboard = safeHandler(async (req, res) => {
   const { data: allLedger, error: allLedgerError } = await admin.from("agent_wallet_ledger")
     .select("entry_type, amount, created_at")
     .eq("agent_id", user.id)
-    .in("entry_type", ["sale_profit", "downline_commission"]);
+    .in("entry_type", ["sale_profit", "downline_commission", "recruitment_commission"]);
   if (allLedgerError) throw allLedgerError;
 
   let downlineCount = 0;
@@ -484,7 +494,9 @@ const getDashboard = safeHandler(async (req, res) => {
       storeAnnouncement: profile.store_announcement,
       storeClosedMessage: profile.store_closed_message,
       storeOpen: profile.store_open !== false,
-      recruitFeeGhs: round2(profile.recruit_fee_ghs)
+      recruitFeeGhs: round2(profile.recruit_fee_ghs),
+      customBio: profile.custom_bio || "",
+      whatsappGroupUrl: profile.tier === 1 ? profile.whatsapp_group_url || "" : ""
     },
     store: { ...agentStore.publicStore(profile, status, siteUrl()), reason: status.reason, ownerOpen: profile.store_open !== false },
     metrics: {
@@ -496,7 +508,7 @@ const getDashboard = safeHandler(async (req, res) => {
     network: {
       tier: profile.tier,
       downlineCount,
-      recruitUrl: profile.tier === 1 ? `${siteUrl()}/agents.html?ref=${encodeURIComponent(user.id)}` : null
+      recruitUrl: profile.tier === 1 ? `${agentStore.storeUrl(siteUrl(), profile.store_slug)}?join=1` : null
     },
     groups: agentCatalog.GROUPS.map(({ id, label }) => ({ id, label })),
     catalog,
@@ -537,6 +549,7 @@ const getAnalytics = safeHandler(async (req, res) => {
   if (storeError) throw storeError;
 
   let uplineOrders = [];
+  let recruitmentRows = [];
   if (profile.tier === 1) {
     const { data, error } = await admin.from("agent_orders")
       .select("status, upline_commission, created_at")
@@ -546,9 +559,17 @@ const getAnalytics = safeHandler(async (req, res) => {
       .limit(5000);
     if (error) throw error;
     uplineOrders = data || [];
+    const { data: commissions, error: commissionError } = await admin.from("agent_wallet_ledger")
+      .select("amount, created_at")
+      .eq("agent_id", user.id)
+      .eq("entry_type", "recruitment_commission")
+      .gte("created_at", since)
+      .limit(5000);
+    if (commissionError) throw commissionError;
+    recruitmentRows = commissions || [];
   }
 
-  res.json(agentMetrics.buildSeries({ now, period, storeOrders: storeOrders || [], uplineOrders }));
+  res.json(agentMetrics.buildSeries({ now, period, storeOrders: storeOrders || [], uplineOrders, recruitmentRows }));
 }, "Could not load your sales chart.");
 
 const createWalletTopup = safeHandler(async (req, res) => {

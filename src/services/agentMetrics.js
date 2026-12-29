@@ -51,7 +51,7 @@ function bucketKey(period, date) {
 }
 
 // storeOrders: this agent's own storefront orders. uplineOrders: downline orders that pay this Tier 1 agent.
-function buildSeries({ now = new Date(), period = "daily", storeOrders = [], uplineOrders = [] }) {
+function buildSeries({ now = new Date(), period = "daily", storeOrders = [], uplineOrders = [], recruitmentRows = [] }) {
   const buckets = buildBuckets(now, period);
   const byKey = new Map(buckets.map((bucket) => [bucket.key, { label: bucket.label, date: bucket.key, sales: 0, profit: 0, orders: 0 }]));
 
@@ -68,6 +68,10 @@ function buildSeries({ now = new Date(), period = "daily", storeOrders = [], upl
     const bucket = byKey.get(bucketKey(period, new Date(order.created_at)));
     if (!bucket) continue;
     bucket.profit += Number(order.upline_commission || 0);
+  }
+  for (const row of recruitmentRows) {
+    const bucket = byKey.get(bucketKey(period, new Date(row.created_at)));
+    if (bucket) bucket.profit += Number(row.amount || 0);
   }
 
   return {
@@ -95,13 +99,13 @@ function summarize({ now = new Date(), storeOrders = [], ledgerRows = [] }) {
     .filter((order) => ["paid", "paid_awaiting_delivery", "delivery_review"].includes(order.status))
     .reduce((total, order) => total + Number(order.profit_amount || 0), 0);
   const netProfit = ledgerRows
-    .filter((row) => ["sale_profit", "downline_commission"].includes(row.entry_type))
+    .filter((row) => ["sale_profit", "downline_commission", "recruitment_commission"].includes(row.entry_type))
     .reduce((total, row) => total + Number(row.amount || 0), 0);
   const profitToday = ledgerRows
-    .filter((row) => ["sale_profit", "downline_commission"].includes(row.entry_type) && row.created_at && isoDay(new Date(row.created_at)) === today)
+    .filter((row) => ["sale_profit", "downline_commission", "recruitment_commission"].includes(row.entry_type) && row.created_at && isoDay(new Date(row.created_at)) === today)
     .reduce((total, row) => total + Number(row.amount || 0), 0);
   const profitYesterday = ledgerRows
-    .filter((row) => ["sale_profit", "downline_commission"].includes(row.entry_type) && row.created_at && isoDay(new Date(row.created_at)) === yesterday)
+    .filter((row) => ["sale_profit", "downline_commission", "recruitment_commission"].includes(row.entry_type) && row.created_at && isoDay(new Date(row.created_at)) === yesterday)
     .reduce((total, row) => total + Number(row.amount || 0), 0);
   const trend = (current, previous) => previous === 0
     ? (current > 0 ? "new" : "flat")

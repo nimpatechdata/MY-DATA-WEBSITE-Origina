@@ -355,9 +355,20 @@ alter table public.agent_profiles add column if not exists store_announcement te
 alter table public.agent_profiles add column if not exists store_closed_message text not null default '';
 alter table public.agent_profiles add column if not exists store_open boolean not null default true;
 alter table public.agent_profiles add column if not exists recruit_fee_ghs numeric(12, 2) not null default 0;
+alter table public.agent_profiles add column if not exists custom_bio text not null default '';
+alter table public.agent_profiles add column if not exists whatsapp_group_url text;
 
+update public.agent_profiles set recruit_fee_ghs = 50 where recruit_fee_ghs > 50;
+update public.agent_profiles set recruit_fee_ghs = 0 where tier = 2 and recruit_fee_ghs <> 0;
 alter table public.agent_profiles drop constraint if exists agent_profiles_recruit_fee_check;
-alter table public.agent_profiles add constraint agent_profiles_recruit_fee_check check (recruit_fee_ghs >= 0);
+alter table public.agent_profiles add constraint agent_profiles_recruit_fee_check check (recruit_fee_ghs >= 0 and recruit_fee_ghs <= 50);
+alter table public.agent_profiles drop constraint if exists agent_profiles_tier1_recruit_settings_check;
+alter table public.agent_profiles add constraint agent_profiles_tier1_recruit_settings_check
+  check (tier = 1 or recruit_fee_ghs = 0);
+update public.agent_profiles set whatsapp_group_url = null where tier = 2 and whatsapp_group_url is not null;
+alter table public.agent_profiles drop constraint if exists agent_profiles_whatsapp_group_tier_check;
+alter table public.agent_profiles add constraint agent_profiles_whatsapp_group_tier_check
+  check (tier = 1 or whatsapp_group_url is null);
 alter table public.agent_profiles drop constraint if exists agent_profiles_store_slug_format_check;
 alter table public.agent_profiles add constraint agent_profiles_store_slug_format_check
   check (store_slug is null or store_slug ~ '^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$');
@@ -368,7 +379,8 @@ alter table public.agent_profiles add constraint agent_profiles_membership_sourc
   check (membership_source in ('payment', 'admin_grant', 'referral_free', 'downline_manual'));
 
 alter table public.agent_membership_payments drop constraint if exists agent_membership_payments_amount_check;
-alter table public.agent_membership_payments add constraint agent_membership_payments_amount_check check (amount >= 0);
+update public.agent_membership_payments set amount = 50 where amount > 50;
+alter table public.agent_membership_payments add constraint agent_membership_payments_amount_check check (amount >= 0 and amount <= 50);
 
 -- Database-level two-tier lock. The API checks this too, but this trigger holds even for direct writes.
 -- The tier column is always recomputed from referred_by, so it cannot be set by hand.
@@ -501,11 +513,27 @@ create index if not exists agent_withdrawals_status_idx on public.agent_withdraw
 alter table public.agent_wallet_ledger drop constraint if exists agent_wallet_ledger_order_id_key;
 alter table public.agent_wallet_ledger drop constraint if exists agent_wallet_ledger_entry_type_check;
 alter table public.agent_wallet_ledger add constraint agent_wallet_ledger_entry_type_check
-  check (entry_type in ('sale_profit', 'downline_commission', 'recruit_fee', 'withdrawal', 'withdrawal_refund', 'adjustment'));
+  check (entry_type in ('sale_profit', 'downline_commission', 'recruit_fee', 'recruitment_commission', 'withdrawal', 'withdrawal_refund', 'adjustment'));
 alter table public.agent_wallet_ledger add column if not exists withdrawal_id uuid references public.agent_withdrawals(id);
+alter table public.agent_wallet_ledger add column if not exists membership_payment_id uuid references public.agent_membership_payments(id);
 create unique index if not exists agent_wallet_ledger_order_entry_idx
   on public.agent_wallet_ledger (order_id, agent_id, entry_type);
 create index if not exists agent_wallet_ledger_agent_idx on public.agent_wallet_ledger (agent_id, created_at desc);
+create unique index if not exists agent_wallet_ledger_membership_entry_idx
+  on public.agent_wallet_ledger (membership_payment_id) where membership_payment_id is not null;
+
+-- Admin-only record of the platform half of Tier 2 registration fees.
+create table if not exists public.admin_recruitment_earnings (
+  id uuid primary key default gen_random_uuid(),
+  membership_payment_id uuid not null unique references public.agent_membership_payments(id),
+  tier1_agent_id uuid not null references public.agent_profiles(user_id),
+  tier2_agent_id uuid not null references public.agent_profiles(user_id),
+  amount numeric(12, 2) not null check (amount >= 0 and amount <= 25),
+  created_at timestamptz not null default now()
+);
+alter table public.admin_recruitment_earnings enable row level security;
+revoke all on public.admin_recruitment_earnings from anon, authenticated;
+grant all on public.admin_recruitment_earnings to service_role;
 
 alter table public.agent_bundle_prices enable row level security;
 alter table public.agent_wholesale_prices enable row level security;
@@ -522,11 +550,15 @@ set search_path = public
 as $$
 declare
   v_user_id uuid;
+  v_payment_id uuid;
   v_amount numeric(12, 2);
   v_previous_status text;
   v_referrer uuid;
+  v_agent_share numeric(12, 2);
+  v_admin_share numeric(12, 2);
+  v_entry_id uuid;
 begin
-  select user_id, amount, status into v_user_id, v_amount, v_previous_status
+  select id, user_id, amount, status into v_payment_id, v_user_id, v_amount, v_previous_status
   from public.agent_membership_payments
   where paystack_reference = p_reference
   for update;
@@ -545,17 +577,31 @@ begin
 
     select referred_by into v_referrer from public.agent_profiles where user_id = v_user_id;
     if v_referrer is not null and v_amount > 0 then
-      insert into public.agent_wallet_ledger (agent_id, amount, entry_type, note)
-        values (v_referrer, v_amount, 'recruit_fee', 'Sign-up fee paid by a sub-agent you recruited');
-      update public.agent_profiles
-        set wallet_balance = wallet_balance + v_amount
-        where user_id = v_referrer;
+      if not exists (select 1 from public.agent_profiles where user_id = v_referrer and tier = 1) then
+        raise exception 'Recruitment commission requires a Tier 1 reseller.';
+      end if;
+      v_agent_share := round(v_amount / 2, 2);
+      v_admin_share := v_amount - v_agent_share;
+      insert into public.agent_wallet_ledger (agent_id, membership_payment_id, amount, entry_type, note)
+        values (v_referrer, v_payment_id, v_agent_share, 'recruitment_commission', 'Tier 2 Recruitment Commission (50%)')
+        on conflict (membership_payment_id) where membership_payment_id is not null do nothing
+        returning id into v_entry_id;
+      if v_entry_id is not null then
+        update public.agent_profiles
+          set wallet_balance = wallet_balance + v_agent_share
+          where user_id = v_referrer;
+      end if;
+      insert into public.admin_recruitment_earnings (membership_payment_id, tier1_agent_id, tier2_agent_id, amount)
+        values (v_payment_id, v_referrer, v_user_id, v_admin_share)
+        on conflict (membership_payment_id) do nothing;
     end if;
   end if;
 
   return v_user_id;
 end;
 $$;
+revoke all on function public.activate_agent_membership(text) from public, anon, authenticated;
+grant execute on function public.activate_agent_membership(text) to service_role;
 
 -- ---- 8. Delivery credits both the seller and, for Tier 2 sales, the Tier 1 upline --
 create or replace function public.complete_agent_order(
@@ -807,7 +853,7 @@ alter table public.agent_wallet_ledger
   add column if not exists topup_id uuid references public.agent_wallet_topups(id);
 alter table public.agent_wallet_ledger drop constraint if exists agent_wallet_ledger_entry_type_check;
 alter table public.agent_wallet_ledger add constraint agent_wallet_ledger_entry_type_check
-  check (entry_type in ('sale_profit', 'downline_commission', 'recruit_fee', 'wallet_topup', 'withdrawal', 'withdrawal_refund', 'adjustment'));
+  check (entry_type in ('sale_profit', 'downline_commission', 'recruit_fee', 'recruitment_commission', 'wallet_topup', 'withdrawal', 'withdrawal_refund', 'adjustment'));
 create unique index if not exists agent_wallet_ledger_topup_entry_idx
   on public.agent_wallet_ledger (topup_id) where topup_id is not null;
 

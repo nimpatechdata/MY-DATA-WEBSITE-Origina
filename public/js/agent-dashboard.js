@@ -17,6 +17,7 @@ const LEDGER_LABEL = {
   sale_profit: "Sale profit",
   downline_commission: "Sub-reseller commission",
   recruit_fee: "Sign-up fee from a recruit",
+  recruitment_commission: "Tier 2 Recruitment Commission (50%)",
   wallet_topup: "Wallet top-up",
   withdrawal: "Withdrawal requested",
   withdrawal_refund: "Withdrawal returned",
@@ -604,7 +605,11 @@ function renderStorefront(data) {
   const form = $("store-form");
   form.elements.storeName.value = profile.storeName || profile.fullName || "";
   form.elements.whatsapp.value = profile.storeWhatsapp ? `0${String(profile.storeWhatsapp).slice(3)}` : "";
+  form.elements.customBio.value = profile.customBio || "";
   form.elements.announcement.value = profile.storeAnnouncement || "";
+  form.elements.whatsappGroupUrl.value = profile.whatsappGroupUrl || "";
+  $("whatsapp-group-row").hidden = profile.tier !== 1;
+  form.elements.whatsappGroupUrl.disabled = previewMode || profile.tier !== 1;
   $("closed-message-input").value = profile.storeClosedMessage || "";
   $("announcement-count").textContent = `${form.elements.announcement.value.length} / 240`;
   $("closed-count").textContent = `${$("closed-message-input").value.length} / 160`;
@@ -777,6 +782,9 @@ function renderAll(data) {
   $("copy-recruit-link").disabled = previewMode || !data.network.recruitUrl;
   if (isTier1) {
     $("recruit-fee-form").elements.recruitFeeGhs.value = Number(data.profile.recruitFeeGhs || 0).toFixed(2);
+    $("manual-downline-note").textContent = Number(data.profile.recruitFeeGhs || 0) > 0
+      ? "Manual setup is available for free recruitment. Share your registration link to collect the configured sign-up fee."
+      : "Set up an account and branded storefront for a new sub-agent.";
   }
   if (previewMode) {
     document.querySelectorAll("[data-view-panel] input, [data-view-panel] button, [data-view-panel] select, [data-view-panel] textarea").forEach((control) => {
@@ -999,13 +1007,16 @@ storeForm.addEventListener("submit", async (event) => {
   submit.disabled = true;
   setMessage("store-message", "");
   try {
+    const settings = {
+      storeName: form.elements.storeName.value,
+      whatsapp: form.elements.whatsapp.value,
+      customBio: form.elements.customBio.value,
+      announcement: form.elements.announcement.value
+    };
+    if (state.data?.profile?.tier === 1) settings.whatsappGroupUrl = form.elements.whatsappGroupUrl.value;
     await apiRequest("/api/agents/store", {
       method: "PUT",
-      body: JSON.stringify({
-        storeName: form.elements.storeName.value,
-        whatsapp: form.elements.whatsapp.value,
-        announcement: form.elements.announcement.value
-      })
+      body: JSON.stringify(settings)
     });
     setMessage("store-message", "Store details saved.", "success");
     const refreshed = await apiRequest("/api/agents/dashboard");
@@ -1103,7 +1114,9 @@ $("recruit-fee-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
   try {
-    const result = await apiRequest("/api/agents/store", { method: "PUT", body: JSON.stringify({ recruitFeeGhs: Number(form.elements.recruitFeeGhs.value) }) });
+    const fee = Number(form.elements.recruitFeeGhs.value);
+    if (!Number.isFinite(fee) || fee < 0 || fee > 50) throw new Error("Choose a fee between GHS 0 and GHS 50.");
+    const result = await apiRequest("/api/agents/store", { method: "PUT", body: JSON.stringify({ recruitFeeGhs: fee }) });
     form.elements.recruitFeeGhs.value = Number(result.recruitFeeGhs).toFixed(2);
     setMessage("recruit-message", Number(result.recruitFeeGhs) === 0 ? "Free activation is on. New recruits join instantly." : `Sign-up fee set to ${money(result.recruitFeeGhs)}.`, "success");
   } catch (error) {

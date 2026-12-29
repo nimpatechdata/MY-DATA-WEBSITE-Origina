@@ -75,15 +75,19 @@
 
       <section class="agent-auth-grid" id="join">
         <article class="agent-form-panel">
-          <div class="agent-section-head"><div><p class="agent-eyebrow">NEW AGENT</p><h2>Create your account</h2></div><span class="step-chip">GHS 50</span></div>
-          <p class="agent-form-intro">Your account remains pending until the one-time joining payment is verified.</p>
+          <div class="agent-section-head"><div><p class="agent-eyebrow">NEW AGENT</p><h2>Create your account</h2></div><span class="step-chip">Max GHS 50</span></div>
+          <p class="agent-form-intro">If a registration fee applies, your account activates after the payment is verified.</p>
           <form id="agent-enroll-form" class="agent-form">
             <label for="agent-name">Full name</label>
             <input id="agent-name" name="fullName" autocomplete="name" required maxlength="90" />
+            <label for="agent-store-name">Store name</label>
+            <input id="agent-store-name" name="storeName" autocomplete="organization" required maxlength="60" />
             <label for="agent-email">Email address</label>
             <input id="agent-email" name="email" type="email" autocomplete="email" required />
             <label for="agent-phone">Ghana phone number</label>
             <input id="agent-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0241234567" required />
+            <label for="agent-whatsapp">WhatsApp number</label>
+            <input id="agent-whatsapp" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder="0241234567" required />
             <label for="agent-password">Password</label>
             <input id="agent-password" name="password" type="password" autocomplete="new-password" minlength="8" required />
             <p class="agent-form-message" id="enroll-message" role="status"></p>

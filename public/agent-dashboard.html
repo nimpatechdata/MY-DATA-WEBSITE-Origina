@@ -226,7 +226,9 @@
             <h2 class="rs-title" style="margin-bottom: 12px">Your store details</h2>
             <label class="rs-field"><span>Store name</span><input name="storeName" maxlength="60" required /></label>
             <label class="rs-field"><span>WhatsApp support number</span><input name="whatsapp" type="tel" inputmode="tel" placeholder="0241234567" /><small class="rs-help">Customers reach you on WhatsApp from the floating button on your store.</small></label>
+            <label class="rs-field"><span>About your store</span><textarea name="customBio" maxlength="400" placeholder="A short introduction customers see on your storefront."></textarea><small class="rs-help">Up to 400 characters.</small></label>
             <label class="rs-field"><span>Store announcement</span><textarea name="announcement" maxlength="240" placeholder="e.g. Fast delivery today. MTN Mashup now available."></textarea><small class="rs-help" id="announcement-count">0 / 240</small></label>
+            <label class="rs-field" id="whatsapp-group-row" hidden><span>WhatsApp Group Invite Link</span><input name="whatsappGroupUrl" type="url" inputmode="url" placeholder="https://chat.whatsapp.com/..." /><small class="rs-help">Shown as a community button on your Tier 1 storefront.</small></label>
             <p class="rs-message" id="store-message" role="status"></p>
             <button class="rs-btn rs-btn--primary" type="submit">Save store details</button>
           </form>
@@ -269,16 +271,16 @@
             <p class="rs-muted" style="margin: 6px 0 12px">Anyone who signs up through this link joins under you as a Tier 2 sub-reseller. There is no limit on how many you can recruit. Tier 2 sub-agents cannot recruit anyone.</p>
             <div class="rs-link-box"><code id="recruit-link">Preparing…</code><button class="rs-btn rs-btn--small rs-btn--primary" id="copy-recruit-link" type="button" disabled>Copy</button></div>
             <form id="recruit-fee-form" class="rs-inline" style="margin-top: 14px; align-items: flex-end">
-              <label class="rs-field" style="flex: 1 1 160px"><span>Sign-up fee (GHS)</span><input name="recruitFeeGhs" type="number" min="0" max="5000" step="0.01" required /></label>
+              <label class="rs-field" style="flex: 1 1 160px"><span>Sign-up fee (GHS)</span><input name="recruitFeeGhs" type="number" min="0" max="50" step="0.01" required /></label>
               <button class="rs-btn" type="submit">Save fee</button>
             </form>
-            <p class="rs-help">Use 0 for free activation. A fee is paid through Paystack and credited to your wallet.</p>
+            <p class="rs-help">Choose GHS 0–50. Paid Tier 2 registrations split 50/50 between your wallet and platform revenue.</p>
             <p class="rs-message" id="recruit-message" role="status"></p>
           </div>
           <div class="rs-card">
             <p class="rs-eyebrow">Add manually</p>
             <h2 class="rs-title" style="margin-bottom: 8px">Create a Tier 2 sub-agent</h2>
-            <p class="rs-muted" style="margin-bottom: 14px">Set up an account and branded storefront for a new sub-agent.</p>
+            <p class="rs-muted" id="manual-downline-note" style="margin-bottom: 14px">Set up an account and branded storefront for a new sub-agent.</p>
             <button class="rs-btn rs-btn--primary" id="open-downline" type="button">Create sub-agent manually</button>
           </div>
         </div>

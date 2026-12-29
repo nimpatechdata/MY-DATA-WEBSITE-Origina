@@ -191,7 +191,7 @@
       <label>Support WhatsApp number (digits, with country code)<input name="whatsappNumber" inputmode="tel" required></label>
       <label>Support phone<input name="supportPhone" inputmode="tel" required></label>
       <label>Number under MTN verification (optional)<input name="verificationNumber" inputmode="tel" placeholder="0241234567"></label>
-      <label>Reseller registration fee (GH₵)<input name="membershipFeeGhs" type="number" min="0" max="10000" step="0.01" required></label>
+      <label>Reseller registration fee (GH₵)<input name="membershipFeeGhs" type="number" min="0" max="50" step="0.01" required></label>
       <p class="error" id="content-error" role="status"></p>
       <button class="primary" type="submit">Save site content</button>
     </form>`;

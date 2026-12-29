@@ -65,6 +65,55 @@ function renderStatus() {
   $("store-closed").textContent = store.open ? "" : (store.closedMessage || "This store is closed right now. Please check back soon.");
 }
 
+function lettermark(name) {
+  return String(name || "S").trim().slice(0, 1).toUpperCase() || "S";
+}
+
+function setStoreIdentity() {
+  const store = state.store;
+  const mark = lettermark(store.name);
+  const makeLogo = (alt) => {
+    const image = document.createElement("img");
+    image.src = store.logoUrl;
+    image.alt = alt;
+    image.addEventListener("error", () => image.replaceWith(document.createTextNode(mark)), { once: true });
+    return image;
+  };
+  $("store-header-logo").replaceChildren(store.logoUrl ? makeLogo(`${store.name} logo`) : document.createTextNode(mark));
+  $("store-logo").replaceChildren(store.logoUrl ? makeLogo(`${store.name} logo`) : document.createTextNode(mark));
+  const safeMark = mark.replace(/[<&>]/g, "");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#f2b800"/><text x="32" y="43" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" font-weight="700" fill="#15213a">${safeMark}</text></svg>`;
+  const icon = store.logoUrl || `data:image/svg+xml,${encodeURIComponent(svg)}`;
+  $("store-favicon").href = icon;
+  $("store-touch-icon").href = icon;
+  $("store-header-name").textContent = store.name;
+  $("store-header-brand").href = `/store/${encodeURIComponent(storeSlug)}`;
+  document.title = `${store.name} | Data bundles`;
+  document.querySelector('meta[name="description"]').content = store.customBio || `Buy data bundles from ${store.name}.`;
+  $("store-bio").hidden = !store.customBio;
+  $("store-bio").textContent = store.customBio || "";
+  $("footer-store-name").textContent = store.name;
+  $("footer-bio").hidden = !store.customBio;
+  $("footer-bio").textContent = store.customBio || "";
+  if (store.whatsapp) {
+    const contact = $("footer-whatsapp");
+    const digits = String(store.whatsapp).replace(/\D/g, "");
+    contact.href = `https://wa.me/${digits}`;
+    contact.textContent = `WhatsApp support · +${digits}`;
+    contact.hidden = false;
+  }
+  const isTier1 = Number(store.tier) === 1;
+  $("become-agent-header").hidden = !isTier1;
+  $("become-agent-footer").hidden = !isTier1;
+  $("community-banner").hidden = !isTier1 || !store.whatsappGroupUrl;
+  if (isTier1 && store.whatsappGroupUrl) $("community-banner").href = store.whatsappGroupUrl;
+  $("signup-store-label").textContent = `Join ${store.name}`;
+  $("signup-store-name").textContent = store.name;
+  $("signup-store-logo").replaceChildren(store.logoUrl ? makeLogo(`${store.name} logo`) : document.createTextNode(mark));
+  const fee = Number(store.recruitFeeGhs || 0);
+  $("signup-fee").textContent = fee === 0 ? "Registration is free. Your Tier 2 storefront activates right away." : `One-time registration fee: ${money.format(fee)}.`;
+}
+
 function renderGroups() {
   const root = $("store-groups");
   root.replaceChildren();
@@ -213,6 +262,69 @@ async function confirmReturnedPayment() {
   window.history.replaceState({}, "", `${clean.pathname}${clean.search}${clean.hash}`);
 }
 
+async function confirmReturnedMembership() {
+  const params = new URLSearchParams(window.location.search);
+  const reference = params.get("membershipReference");
+  if (!reference) return;
+  $("payment-result").hidden = false;
+  $("payment-title").textContent = "Confirming your reseller registration...";
+  $("payment-message").textContent = "Your payment is being verified.";
+  try {
+    const result = await api("/api/agents/membership/confirm", { method: "POST", body: JSON.stringify({ reference }) });
+    $("payment-title").textContent = "Your store is ready";
+    $("payment-message").textContent = `Your Tier 2 storefront is active. Open ${result.storeName || "your store"} or continue to your dashboard.`;
+    const token = sessionStorage.getItem("nimpatech-agent-token");
+    if (token) window.setTimeout(() => window.location.assign("/agent-dashboard.html"), 900);
+    else {
+      const link = node("a", "rs-btn rs-btn--primary", "Sign in to your dashboard");
+      link.href = "/agents.html#login";
+      $("payment-order").replaceChildren(link);
+    }
+  } catch (error) {
+    $("payment-title").textContent = "Payment still being confirmed";
+    $("payment-message").textContent = error.message;
+  }
+  params.delete("membershipReference");
+  params.delete("reference");
+  params.delete("trxref");
+  window.history.replaceState({}, "", `${window.location.pathname}${params.toString() ? `?${params}` : ""}${window.location.hash}`);
+}
+
+async function loginAgent(email, password) {
+  const result = await api("/api/agents/login", { method: "POST", body: JSON.stringify({ email, password }) });
+  sessionStorage.setItem("nimpatech-agent-token", result.accessToken);
+  return result;
+}
+
+async function submitAgentSignup(event) {
+  event.preventDefault();
+  if (Number(state.store?.tier) !== 1) return;
+  const form = event.currentTarget;
+  const fields = Object.fromEntries(new FormData(form));
+  const button = $("agent-signup-submit");
+  button.disabled = true;
+  button.textContent = "Creating your store...";
+  setMessage("agent-signup-message", "", "info");
+  try {
+    const result = await api("/api/agents/enroll", {
+      method: "POST",
+      body: JSON.stringify({ ...fields, referrerSlug: state.store.slug })
+    });
+    sessionStorage.removeItem("nimpatech-agent-token");
+    try { await loginAgent(fields.email, fields.password); } catch (_error) { /* Account registration and payment can continue; sign-in remains available after activation. */ }
+    if (result.activated) {
+      $("agent-signup-dialog").close();
+      window.location.assign(sessionStorage.getItem("nimpatech-agent-token") ? "/agent-dashboard.html" : "/agents.html#login");
+      return;
+    }
+    window.location.assign(result.authorizationUrl);
+  } catch (error) {
+    setMessage("agent-signup-message", error.message);
+    button.disabled = false;
+    button.textContent = "Continue to payment";
+  }
+}
+
 async function loadStore() {
   try {
     const result = await api(`/api/stores/${encodeURIComponent(storeSlug)}`);
@@ -220,16 +332,11 @@ async function loadStore() {
     state.groups = result.groups || [];
     state.products = result.products || [];
     $("store-name").textContent = state.store.name;
-    document.title = `${state.store.name} · Data bundles`;
     $("store-announce").hidden = !state.store.announcement;
     $("store-announce").textContent = state.store.announcement || "";
-    if (state.store.logoUrl) {
-      const logo = document.createElement("img");
-      logo.src = state.store.logoUrl;
-      logo.alt = `${state.store.name} logo`;
-      $("store-logo").replaceChildren(logo);
-    } else {
-      $("store-logo").textContent = String(state.store.name || "N").trim().slice(0, 1).toUpperCase();
+    setStoreIdentity();
+    if (new URLSearchParams(window.location.search).get("join") === "1" && Number(state.store.tier) === 1) {
+      $("agent-signup-dialog").showModal();
     }
     if (state.store.whatsapp) {
       const fab = $("whatsapp-fab");
@@ -240,6 +347,7 @@ async function loadStore() {
     renderGroups();
     renderProducts();
     await confirmReturnedPayment();
+    await confirmReturnedMembership();
   } catch (error) {
     $("store-name").textContent = "Store unavailable";
     $("store-sub").textContent = error.message;
@@ -254,6 +362,11 @@ async function loadStore() {
 $("buy-close").addEventListener("click", () => $("buy-dialog").close());
 $("buy-dialog").addEventListener("click", (event) => { if (event.target === event.currentTarget) event.currentTarget.close(); });
 $("buy-form").addEventListener("submit", submitCheckout);
+$("become-agent-header").addEventListener("click", () => $("agent-signup-dialog").showModal());
+$("become-agent-footer").addEventListener("click", () => $("agent-signup-dialog").showModal());
+$("agent-signup-close").addEventListener("click", () => $("agent-signup-dialog").close());
+$("agent-signup-dialog").addEventListener("click", (event) => { if (event.target === event.currentTarget) event.currentTarget.close(); });
+$("agent-signup-form").addEventListener("submit", submitAgentSignup);
 $("track-form").addEventListener("submit", (event) => {
   event.preventDefault();
   trackOrder(event.currentTarget.elements.lookup.value);

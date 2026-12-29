@@ -55,6 +55,24 @@ const listWithdrawals = safeHandler(async (req, res) => {
   });
 }, "Could not load withdrawal requests.");
 
+const listRecruitmentEarnings = safeHandler(async (_req, res) => {
+  const admin = supabase.getAdminClient();
+  const { data, error } = await admin.from("admin_recruitment_earnings")
+    .select("id, membership_payment_id, tier1_agent_id, tier2_agent_id, amount, created_at")
+    .order("created_at", { ascending: false })
+    .limit(500);
+  if (error) throw error;
+  const people = await namesFor(admin, (data || []).flatMap((row) => [row.tier1_agent_id, row.tier2_agent_id]));
+  const earnings = (data || []).map((row) => ({
+    id: row.id,
+    amount: Number(row.amount),
+    createdAt: row.created_at,
+    reseller: people.get(row.tier1_agent_id)?.store_name || people.get(row.tier1_agent_id)?.full_name || "Tier 1 reseller",
+    recruit: people.get(row.tier2_agent_id)?.store_name || people.get(row.tier2_agent_id)?.full_name || "Tier 2 agent"
+  }));
+  res.json({ earnings });
+}, "Could not load recruitment earnings.");
+
 // Marks a payout as paid (after the transfer is sent) or rejected (the balance is returned to the wallet).
 const reviewWithdrawal = safeHandler(async (req, res) => {
   const admin = supabase.getAdminClient();
@@ -146,6 +164,7 @@ const saveResultCheckers = safeHandler(async (req, res) => {
 }, "Could not save result checkers.");
 
 module.exports = {
+  listRecruitmentEarnings,
   listWithdrawals,
   reviewWithdrawal,
   setAccountStatus,
