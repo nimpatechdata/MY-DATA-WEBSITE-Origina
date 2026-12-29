@@ -16,8 +16,7 @@ function round2(value) {
   return Math.round(Number(value) * 100) / 100;
 }
 
-// Pure: how one sale splits between the seller and their Tier 1 upline.
-// Tier 1 seller: profit = sale - admin cost. Tier 2 seller: profit = sale - wholesale, upline = wholesale - admin cost.
+// Pure: Tier 1 earns its price minus admin cost; Tier 2 earns above the Tier 1 price.
 function splitSale({ salePrice, baseCost, adminCost, tier }) {
   const sale = round2(salePrice);
   const base = round2(baseCost);
@@ -32,11 +31,17 @@ function splitSale({ salePrice, baseCost, adminCost, tier }) {
   return { profit: round2(sale - base), uplineCommission };
 }
 
-// Pure: the cost a Tier 2 seller pays. Falls back to the admin cost when no wholesale price is set.
-function baseCostFromWholesale(adminCost, wholesalePrice) {
+// Pure: a Tier 2 seller's base is the Tier 1 reseller's customer price.
+// If Tier 1 has not set a price for the bundle, use the admin cost as the floor.
+function baseCostFromTier1Price(adminCost, tier1Price) {
   const admin = round2(adminCost);
-  if (wholesalePrice === null || wholesalePrice === undefined) return admin;
-  return Math.max(round2(wholesalePrice), admin);
+  if (tier1Price === null || tier1Price === undefined) return admin;
+  return Math.max(round2(tier1Price), admin);
+}
+
+// Kept as a compatibility alias for existing consumers of the old helper name.
+function baseCostFromWholesale(adminCost, wholesalePrice) {
+  return baseCostFromTier1Price(adminCost, wholesalePrice);
 }
 
 async function wholesalePriceFor(admin, tier1Id, bundleId) {
@@ -59,13 +64,17 @@ async function sellerPriceFor(admin, sellerId, bundleId) {
   return data ? Number(data.sale_price) : null;
 }
 
-// The cost this seller pays for a product. Tier 2 pays the Tier 1 wholesale price, or the admin cost if none is set.
+async function tier1PriceFor(admin, tier1Id, bundleId) {
+  return sellerPriceFor(admin, tier1Id, bundleId);
+}
+
+// Tier 2 pays the Tier 1 reseller's saved customer price, or the admin cost if Tier 1 has not priced the bundle.
 async function baseCostForSeller(admin, seller, bundle) {
   const adminCost = round2(bundle.basePrice);
   if (seller.tier !== 2) return { tier1Id: seller.user_id, tier2Id: null, adminCost, baseCost: adminCost };
   if (!seller.referred_by) throw httpError("This store is not linked to a Tier 1 sub-agent.", 409);
-  const wholesale = await wholesalePriceFor(admin, seller.referred_by, bundle.bundleId);
-  return { tier1Id: seller.referred_by, tier2Id: seller.user_id, adminCost, baseCost: baseCostFromWholesale(adminCost, wholesale) };
+  const tier1Price = await tier1PriceFor(admin, seller.referred_by, bundle.bundleId);
+  return { tier1Id: seller.referred_by, tier2Id: seller.user_id, adminCost, baseCost: baseCostFromTier1Price(adminCost, tier1Price) };
 }
 
 // Works out every price for one sale, from the seller's profile and the product.
@@ -334,11 +343,13 @@ async function refreshAgentOrder(admin, order) {
 module.exports = {
   SOLD_STATUSES,
   splitSale,
+  baseCostFromTier1Price,
   baseCostFromWholesale,
   quoteSale,
   baseCostForSeller,
   sellerPriceFor,
   wholesalePriceFor,
+  tier1PriceFor,
   validateRecipient,
   createSale,
   fulfilAgentOrder,

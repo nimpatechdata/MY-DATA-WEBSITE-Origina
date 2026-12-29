@@ -66,14 +66,14 @@ const getStore = safeHandler(async (req, res) => {
     .eq("agent_id", profile.user_id);
   if (error) throw error;
   const priceMap = new Map((prices || []).map((row) => [row.bundle_id, Number(row.sale_price)]));
-  // One query for a Tier 2 store's wholesale list, not one per product.
-  let wholesaleMap = new Map();
+  // A Tier 2 store's base prices come from its Tier 1 reseller's saved customer prices.
+  let tier1PriceMap = new Map();
   if (profile.tier === 2 && profile.referred_by) {
-    const { data: wholesale, error: wholesaleError } = await admin.from("agent_wholesale_prices")
-      .select("bundle_id, wholesale_price")
-      .eq("tier1_agent_id", profile.referred_by);
-    if (wholesaleError) throw wholesaleError;
-    wholesaleMap = new Map((wholesale || []).map((row) => [row.bundle_id, Number(row.wholesale_price)]));
+    const { data: tier1Prices, error: tier1PricesError } = await admin.from("agent_bundle_prices")
+      .select("bundle_id, sale_price")
+      .eq("agent_id", profile.referred_by);
+    if (tier1PricesError) throw tier1PricesError;
+    tier1PriceMap = new Map((tier1Prices || []).map((row) => [row.bundle_id, Number(row.sale_price)]));
   }
 
   // Only products the owner has priced appear. Items below cost are hidden until the price is fixed.
@@ -82,7 +82,7 @@ const getStore = safeHandler(async (req, res) => {
     if (!item.available || !priceMap.has(item.bundleId)) continue;
     const sale = priceMap.get(item.bundleId);
     const baseCost = profile.tier === 2
-      ? agentOrders.baseCostFromWholesale(item.basePrice, wholesaleMap.get(item.bundleId) ?? null)
+      ? agentOrders.baseCostFromTier1Price(item.basePrice, tier1PriceMap.get(item.bundleId) ?? null)
       : Number(item.basePrice);
     if (sale < baseCost) continue;
     products.push({

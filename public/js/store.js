@@ -105,6 +105,8 @@ function setStoreIdentity() {
   const isTier1 = Number(store.tier) === 1;
   $("become-agent-header").hidden = !isTier1;
   $("become-agent-footer").hidden = !isTier1;
+  $("agent-login-header").hidden = !isTier1;
+  $("agent-login-footer").hidden = !isTier1;
   $("community-banner").hidden = !isTier1 || !store.whatsappGroupUrl;
   if (isTier1 && store.whatsappGroupUrl) $("community-banner").href = store.whatsappGroupUrl;
   $("signup-store-label").textContent = `Join ${store.name}`;

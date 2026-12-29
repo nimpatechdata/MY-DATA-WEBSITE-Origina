@@ -133,20 +133,20 @@ async function ensureStoreSetup(admin, profile) {
 // Maps each product to what this seller pays and what they charge, for the price editor and the storefront.
 async function sellerCatalog(admin, profile) {
   const catalog = await agentCatalog.getAgentCatalog();
-  const [{ data: prices, error: priceError }, wholesaleResult] = await Promise.all([
+  const [{ data: prices, error: priceError }, tier1PricesResult] = await Promise.all([
     admin.from("agent_bundle_prices").select("bundle_id, sale_price").eq("agent_id", profile.user_id),
     profile.tier === 2 && profile.referred_by
-      ? admin.from("agent_wholesale_prices").select("bundle_id, wholesale_price").eq("tier1_agent_id", profile.referred_by)
+      ? admin.from("agent_bundle_prices").select("bundle_id, sale_price").eq("agent_id", profile.referred_by)
       : Promise.resolve({ data: [], error: null })
   ]);
   if (priceError) throw priceError;
-  if (wholesaleResult.error) throw wholesaleResult.error;
+  if (tier1PricesResult.error) throw tier1PricesResult.error;
   const priceMap = new Map((prices || []).map((row) => [row.bundle_id, Number(row.sale_price)]));
-  const wholesaleMap = new Map((wholesaleResult.data || []).map((row) => [row.bundle_id, Number(row.wholesale_price)]));
+  const tier1PriceMap = new Map((tier1PricesResult.data || []).map((row) => [row.bundle_id, Number(row.sale_price)]));
 
   return catalog.map((item) => {
     const baseCost = profile.tier === 2
-      ? agentOrders.baseCostFromWholesale(item.basePrice, wholesaleMap.get(item.bundleId) ?? null)
+      ? agentOrders.baseCostFromTier1Price(item.basePrice, tier1PriceMap.get(item.bundleId) ?? null)
       : round2(item.basePrice);
     const salePrice = priceMap.has(item.bundleId) ? priceMap.get(item.bundleId) : null;
     return {

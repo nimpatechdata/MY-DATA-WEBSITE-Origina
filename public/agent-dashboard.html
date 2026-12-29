@@ -136,13 +136,13 @@
               <p class="rs-eyebrow">Your price list</p>
               <h2 class="rs-title">Set what your customers pay</h2>
             </div>
-            <p class="rs-muted" id="pricing-cost-note">Your wholesale cost is shown beside each selling price. Profit appears in green.</p>
+            <p class="rs-muted" id="pricing-cost-note">Your product cost is shown beside each selling price. Profit appears in green.</p>
           </div>
           <div class="rs-pills" id="group-pills" role="tablist" aria-label="Product groups"></div>
           <div class="rs-table-wrap" style="margin-top: 12px">
             <table class="rs-table">
               <thead>
-                <tr><th>Product</th><th class="num">Wholesale cost</th><th>Your selling price</th><th class="num">Profit per sale</th><th>Actions</th></tr>
+                <tr><th>Product</th><th class="num" id="pricing-base-heading">Base cost</th><th>Your selling price</th><th class="num">Profit per sale</th><th>Actions</th></tr>
               </thead>
               <tbody id="pricing-body"></tbody>
             </table>
@@ -298,26 +298,18 @@
           </div>
         </div>
 
-        <div class="rs-card">
-          <div class="rs-section-head">
-            <div><p class="rs-eyebrow">Wholesale</p><h2 class="rs-title">Prices your sub-resellers pay you</h2></div>
-            <p class="rs-muted">Must be at least your admin cost. The difference is your commission on each sub-reseller sale.</p>
-          </div>
-          <div class="rs-pills" id="wholesale-pills" role="tablist" aria-label="Wholesale product groups"></div>
-          <div class="rs-table-wrap" style="margin-top: 12px">
-            <table class="rs-table">
-              <thead><tr><th>Product</th><th class="num">Your admin cost</th><th>Wholesale price</th><th class="num">Your margin per sale</th><th>Actions</th></tr></thead>
-              <tbody id="wholesale-body"></tbody>
-            </table>
-          </div>
-          <p class="rs-message" id="wholesale-message" role="status"></p>
+        <div class="rs-card rs-tier-pricing-note">
+          <p class="rs-eyebrow">Sub-reseller pricing</p>
+          <h2 class="rs-title">Your store prices set their base</h2>
+          <p class="rs-muted">Each price you save in Buy Data becomes the base price for your sub-resellers. On a delivered sale, you earn the difference between your price and admin cost. Your sub-reseller earns any amount they add above your price.</p>
+          <button class="rs-btn rs-btn--primary" id="open-tier1-prices" type="button">Manage my base prices</button>
         </div>
 
         <div class="rs-card">
           <div class="rs-section-head"><div><p class="rs-eyebrow">Directory</p><h2 class="rs-title">Your sub-resellers</h2></div></div>
           <div class="rs-table-wrap">
             <table class="rs-table">
-              <thead><tr><th>Store</th><th>Contact</th><th class="num">Total orders</th><th class="num">Profit for you</th><th>Status</th><th>Access</th></tr></thead>
+              <thead><tr><th>Store</th><th>Contact</th><th class="num">Total orders</th><th class="num">Your commission</th><th>Status</th><th>Access</th></tr></thead>
               <tbody id="downlines-body"></tbody>
             </table>
           </div>

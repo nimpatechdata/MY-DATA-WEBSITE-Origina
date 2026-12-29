@@ -30,8 +30,6 @@ const state = {
   ordersLoaded: false,
   withdrawalsLoaded: false,
   networkLoaded: false,
-  wholesaleGroup: "mtn",
-  wholesale: [],
   verifiedMomo: null
 };
 const $ = (id) => document.getElementById(id);
@@ -438,7 +436,7 @@ function pricingRow(item) {
   ]);
   const baseCell = cell("Base cost", [
     el("strong", {}, money(item.baseCost)),
-    el("small", { class: "rs-help", style: "display:block" }, state.data.profile.tier === 2 ? "Your reseller's wholesale price" : "Wholesale cost")
+    el("small", { class: "rs-help", style: "display:block" }, state.data.profile.tier === 2 ? "Your Tier 1 reseller's price" : "Admin base cost")
   ], "num");
   const priceCell = cell("Your selling price", [input, note], "rs-table__wide");
   const profitCell = cell("Profit per sale", profit, "num");
@@ -637,14 +635,8 @@ function renderStorefront(data) {
 async function loadNetwork() {
   state.networkLoaded = true;
   try {
-    const [downlines, wholesale] = await Promise.all([
-      apiRequest("/api/agents/downlines"),
-      apiRequest("/api/agents/wholesale")
-    ]);
-    state.wholesale = wholesale.items;
-    state.wholesaleGroups = wholesale.groups;
+    const downlines = await apiRequest("/api/agents/downlines");
     renderDownlines(downlines.downlines);
-    renderWholesale();
   } catch (error) {
     setMessage("downlines-message", error.message);
   }
@@ -771,6 +763,11 @@ function wholesaleRow(item) {
 // ---- Loading and wiring ------------------------------------------------------
 function renderAll(data) {
   state.data = data;
+  const isTier1 = data.profile.tier === 1;
+  $("pricing-base-heading").textContent = isTier1 ? "Admin base cost" : "Tier 1 base price";
+  $("pricing-cost-note").textContent = isTier1
+    ? "Your price is also the base price for your sub-resellers. Your margin is credited after delivery."
+    : "Your Tier 1 reseller's saved price is your base. Any amount you add above it is your profit after delivery.";
   renderHero(data);
   renderMetrics(data);
   renderProductMix(data.productMix || []);
@@ -782,7 +779,6 @@ function renderAll(data) {
   renderOrders(data.orders || []);
   state.ordersLoaded = true;
 
-  const isTier1 = data.profile.tier === 1;
   $("tab-network").hidden = !isTier1;
   $("mobile-network-link").hidden = !isTier1;
   $("recruit-link").textContent = data.network.recruitUrl || "Recruitment is available to main resellers.";
@@ -865,6 +861,7 @@ $("mobile-menu-toggle").addEventListener("click", () => {
 });
 document.querySelectorAll("[data-menu-view]").forEach((button) => button.addEventListener("click", () => setView(button.dataset.menuView)));
 $("mobile-signout").addEventListener("click", () => $("agent-signout").click());
+$("open-tier1-prices").addEventListener("click", () => setView("pricing"));
 document.querySelectorAll("[data-period]").forEach((button) => button.addEventListener("click", () => loadChart(button.dataset.period)));
 const sidebarToggle = $("sidebar-toggle");
 function setSidebarCollapsed(collapsed) {
