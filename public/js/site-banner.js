@@ -42,7 +42,7 @@
     return content;
   }
 
-  function render(banners) {
+  function render(banners, durationSec) {
     const dismissed = dismissedIds();
     const visible = banners.filter((banner) => !dismissed.has(banner.id));
     if (!visible.length || document.querySelector(".site-banner")) return;
@@ -72,17 +72,23 @@
       visible.forEach((banner) => dismissed.add(banner.id));
       rememberDismissed(dismissed);
       bar.remove();
+      document.documentElement.style.removeProperty("--site-banner-height");
+      document.documentElement.style.removeProperty("--site-banner-speed");
     });
 
     bar.append(track, close);
     const heightPx = Math.min(900, Math.max(40, Number(visible[0]?.heightPx) || 64));
+    const configuredDuration = Number(durationSec);
+    const scrollDuration = Number.isFinite(configuredDuration) ? Math.min(180, Math.max(18, configuredDuration)) : 60;
     bar.style.setProperty("--site-banner-height", `${heightPx}px`);
     document.body.prepend(bar);
-    document.documentElement.style.setProperty("--site-banner-speed", `${Math.max(18, visible.length * 9)}s`);
+    document.documentElement.style.setProperty("--site-banner-speed", `${scrollDuration}s`);
   }
 
-  fetch("/api/site-banners", { headers: { Accept: "application/json" } })
-    .then((response) => (response.ok ? response.json() : { banners: [] }))
-    .then((data) => { if (Array.isArray(data.banners) && data.banners.length) render(data.banners); })
+  Promise.all([
+    fetch("/api/site-banners", { headers: { Accept: "application/json" } }).then((response) => (response.ok ? response.json() : { banners: [] })),
+    fetch("/api/site-settings", { headers: { Accept: "application/json" } }).then((response) => (response.ok ? response.json() : {})).catch(() => ({}))
+  ])
+    .then(([data, settings]) => { if (Array.isArray(data.banners) && data.banners.length) render(data.banners, settings.bannerScrollDurationSec); })
     .catch(() => {});
 })();

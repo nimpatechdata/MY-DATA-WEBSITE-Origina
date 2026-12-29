@@ -619,7 +619,7 @@ html[data-mode="dark"] .category-bar--instant .category-bar__badge { color: #6ee
 html[data-mode="dark"] .category-bar--mashup .category-bar__badge { color: #a5b4fc; }
 
 /* Announcement bar (admin-managed, all visitors) */
-.notice-bar-stack { position: sticky; top: 0; z-index: 30; }
+.notice-bar-stack { position: sticky; top: var(--site-banner-height, 0px); z-index: 30; }
 .notice-bar {
   display: flex;
   align-items: center;

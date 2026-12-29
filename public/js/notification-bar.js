@@ -62,7 +62,8 @@
       bar.append(text, close);
       stack.appendChild(bar);
     });
-    document.body.prepend(stack);
+    const banner = document.querySelector(".site-banner");
+    document.body.insertBefore(stack, banner?.nextSibling || document.body.firstChild);
   }
 
   fetch("/api/site-notifications", { headers: { Accept: "application/json" } })

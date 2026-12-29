@@ -333,9 +333,16 @@ const defaultSiteSettings = {
   supportPhone: "0533323096",
   whatsappNumber: "233533323096",
   verificationNumber: "",
+  bannerScrollDurationSec: 60,
   uiEditor: null,
   theme: "yellow"
 };
+
+function clampBannerScrollDuration(value) {
+  const duration = Number(value);
+  if (!Number.isFinite(duration)) return 60;
+  return Math.min(Math.max(Math.round(duration), 18), 180);
+}
 
 // Reseller registration fee in GHS. Admins may change it; 0 is allowed so a fee can be waived.
 function clampFee(value) {
@@ -349,6 +356,7 @@ async function siteSettings(_req, res) {
     const settings = await readSettings();
     const result = { ...defaultSiteSettings, ...(settings?.site_settings || {}) };
     result.membershipFeeGhs = clampFee(result.membershipFeeGhs);
+    result.bannerScrollDurationSec = clampBannerScrollDuration(result.bannerScrollDurationSec);
     return res.json(result);
   } catch (error) {
     console.error("Site settings listing failed:", error.message);
@@ -368,12 +376,13 @@ async function updateSiteSettings(req, res) {
     supportPhone: String(req.body?.supportPhone || "").replace(/\D/g, "").slice(0, 15),
     whatsappNumber: String(req.body?.whatsappNumber || "").replace(/\D/g, "").slice(0, 15),
     verificationNumber: String(req.body?.verificationNumber || "").replace(/\D/g, "").slice(0, 15),
+    bannerScrollDurationSec: clampBannerScrollDuration(req.body?.bannerScrollDurationSec ?? current?.site_settings?.bannerScrollDurationSec),
     uiEditor: req.body?.uiEditor && typeof req.body.uiEditor === "object" ? req.body.uiEditor : (current?.site_settings?.uiEditor || null),
     theme: allowedThemes.has(req.body?.theme) ? req.body.theme : "yellow",
-    heroHeadline: String(req.body?.heroHeadline || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 120),
-    heroSubtext: String(req.body?.heroSubtext || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 240),
-    closedStoreMessage: String(req.body?.closedStoreMessage || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 240),
-    membershipFeeGhs: clampFee(req.body?.membershipFeeGhs)
+    heroHeadline: String(req.body?.heroHeadline ?? current?.site_settings?.heroHeadline ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 120),
+    heroSubtext: String(req.body?.heroSubtext ?? current?.site_settings?.heroSubtext ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 240),
+    closedStoreMessage: String(req.body?.closedStoreMessage ?? current?.site_settings?.closedStoreMessage ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 240),
+    membershipFeeGhs: clampFee(req.body?.membershipFeeGhs ?? current?.site_settings?.membershipFeeGhs)
   };
   if (!next.siteName || !next.supportPhone || !next.whatsappNumber) return res.status(400).json({ error: "Site name and support numbers are required." });
   const { error } = await supabase.getAdminClient().from(SETTINGS_TABLE).upsert({
