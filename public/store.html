@@ -48,8 +48,8 @@
         </div>
         <div class="rs-trust" aria-label="Why buy here">
           <span>Secure Paystack checkout</span>
-          <span>Receipt by email</span>
-          <span>Track your order here</span>
+          <span>Pay with mobile money or card</span>
+          <span>Track with your phone or order ID</span>
         </div>
         <p class="rs-announce" id="store-announce" hidden></p>
         <a class="rs-community-banner" id="community-banner" href="#" target="_blank" rel="noopener noreferrer" hidden><span aria-hidden="true">✦</span><span><strong>Join Our WhatsApp Community</strong><small>Get store updates and bundle announcements</small></span><span aria-hidden="true">↗</span></a>
@@ -104,9 +104,9 @@
           <span>Package</span><strong id="buy-product">—</strong>
           <span>You pay</span><strong id="buy-price">—</strong>
         </div>
+        <label class="rs-field"><span>Buyer name</span><input name="customerName" autocomplete="name" maxlength="90" required /></label>
         <label class="rs-field"><span>Recipient phone number</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0241234567" required /></label>
         <p class="rs-help" id="buy-phone-help">Use a number on the selected network.</p>
-        <label class="rs-field"><span>Your email (for the receipt)</span><input name="email" type="email" autocomplete="email" placeholder="you@example.com" required /></label>
         <p class="rs-message" id="buy-message" role="status"></p>
         <button class="rs-btn rs-btn--primary rs-btn--block" type="submit" id="buy-submit">Pay securely</button>
         <p class="rs-help" style="margin-top: 8px">You will be taken to Paystack to pay with mobile money or card.</p>

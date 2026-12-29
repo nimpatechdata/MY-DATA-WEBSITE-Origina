@@ -173,7 +173,7 @@ function orderRow(order) {
   return {
     id: order.id,
     phone: order.phone,
-    customerEmail: order.customer_email,
+    customerName: order.customer_name || "",
     group: order.product_group || "mtn",
     networkName: order.product_group === "checkers" ? "Result checker" : order.network === "airteltigo" ? "AirtelTigo" : order.network === "telecel" ? "Telecel" : "MTN",
     sizeLabel: order.size_label || `${order.size_gb}GB`,
@@ -672,7 +672,7 @@ const createOrder = safeHandler(async (req, res) => {
     seller: profile,
     bundleId: String(req.body?.bundleId || ""),
     phone: req.body?.phone,
-    email: req.body?.email,
+    customerName: req.body?.customerName,
     callbackUrl: (id) => makeCallbackUrl("/agent-order-success.html", { orderId: id, reference: id }),
     purpose: "agent_data_sale"
   });

@@ -44,6 +44,7 @@ function customerOrder(order) {
   else if (order.status === "awaiting_payment") message = "Waiting for payment confirmation.";
   return {
     id: order.id,
+    customerName: order.customer_name || "",
     status: order.status,
     product: order.size_label || `${order.size_gb}GB`,
     networkName: manual ? "Result checker" : order.network === "airteltigo" ? "AirtelTigo" : order.network === "telecel" ? "Telecel" : "MTN",
@@ -116,7 +117,7 @@ const checkout = safeHandler(async (req, res) => {
     seller: profile,
     bundleId: String(req.body?.bundleId || ""),
     phone: req.body?.phone,
-    email: req.body?.email,
+    customerName: req.body?.customerName,
     callbackUrl: (id) => makeCallbackUrl(`/store/${slug}`, { orderId: id }),
     purpose: "agent_store_sale"
   });

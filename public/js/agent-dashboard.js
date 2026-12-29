@@ -471,7 +471,7 @@ function renderOrders(orders) {
     const issue = order.issue ? el("small", { class: "rs-loss" }, order.issue) : null;
     body.appendChild(el("tr", {},
       cell("Order", [el("strong", { title: order.id }, order.id.slice(0, 8))]),
-      cell("Customer", [el("strong", {}, order.phone), el("small", {}, order.customerEmail || "")]),
+      cell("Customer", [el("strong", {}, order.phone), el("small", {}, order.customerName || "")]),
       cell("Product", [el("strong", {}, `${order.networkName} · ${order.sizeLabel}`), issue]),
       cell("Price", money(order.salePrice), "num"),
       cell("Profit", order.profit === null ? el("span", { class: "rs-muted" }, "Pending") : el("span", { class: "rs-profit" }, money(order.profit)), "num"),
@@ -983,8 +983,8 @@ $("sale-form").addEventListener("submit", async (event) => {
       method: "POST",
       body: JSON.stringify({
         bundleId: state.sale.bundleId,
-        phone: form.elements.phone.value,
-        email: form.elements.email.value
+        customerName: form.elements.customerName.value.trim(),
+        phone: form.elements.phone.value
       })
     });
     window.location.assign(result.authorizationUrl);

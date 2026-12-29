@@ -95,9 +95,11 @@ function validateRecipient(bundle, rawPhone) {
 }
 
 // Creates an awaiting-payment order and a Paystack checkout. Returns the authorization URL.
-async function createSale({ admin, seller, bundleId, phone, email, callbackUrl, purpose }) {
+async function createSale({ admin, seller, bundleId, phone, customerName, email, callbackUrl, purpose }) {
+  const cleanName = String(customerName || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 90);
+  if (cleanName.length < 2) throw httpError("Enter the customer's name.", 400);
   const customerEmail = String(email || "").trim().toLowerCase();
-  if (!EMAIL_PATTERN.test(customerEmail)) throw httpError("Enter the customer's email so we can send their receipt.", 400);
+  if (customerEmail && !EMAIL_PATTERN.test(customerEmail)) throw httpError("Enter a valid customer email address.", 400);
 
   const quote = await quoteSale({ admin, seller, bundleId });
   const cleanPhone = validateRecipient(quote.bundle, phone);
@@ -115,6 +117,7 @@ async function createSale({ admin, seller, bundleId, phone, email, callbackUrl, 
     bundle_id: quote.bundle.bundleId,
     product_group: quote.bundle.group,
     phone: cleanPhone,
+    customer_name: cleanName,
     customer_email: customerEmail,
     base_price: quote.baseCost,
     sale_price: quote.salePrice,
@@ -136,7 +139,7 @@ async function createSale({ admin, seller, bundleId, phone, email, callbackUrl, 
       phone: cleanPhone,
       // callbackUrl may be a function of the new order ID, so the return link can carry it.
       callbackUrl: typeof callbackUrl === "function" ? callbackUrl(id) : callbackUrl,
-      metadata: { purpose, sellerId: seller.user_id }
+      metadata: { purpose, sellerId: seller.user_id, customerName: cleanName }
     });
   } catch (error) {
     await admin.from("agent_orders").delete().eq("id", id);
@@ -159,6 +162,7 @@ async function createSale({ admin, seller, bundleId, phone, email, callbackUrl, 
 
 async function sendAgentOrderReceipt(admin, order) {
   if (order.receipt_sent_at) return { sent: true, status: "sent" };
+  if (!String(order.customer_email || "").trim()) return { sent: false, status: "phone_tracking" };
   try {
     const result = await receiptService.sendReceipt({
       id: order.id,

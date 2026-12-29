@@ -181,7 +181,9 @@ function showTrackResult(orders) {
     const ref = node("small", "", `Order ${order.id}`);
     const detail = node("small", "", order.message || "Order status updated.");
     const date = node("small", "", new Date(order.createdAt).toLocaleString("en-GH", { dateStyle: "medium", timeStyle: "short" }));
-    item.append(title, status, ref, detail, date);
+    item.append(title, status, ref);
+    if (order.customerName) item.appendChild(node("small", "", order.customerName));
+    item.append(detail, date);
     root.appendChild(item);
   });
 }
@@ -226,7 +228,11 @@ async function submitCheckout(event) {
   try {
     const result = await api(`/api/stores/${encodeURIComponent(storeSlug)}/checkout`, {
       method: "POST",
-      body: JSON.stringify({ bundleId: state.selected.bundleId, phone, email: form.elements.email.value.trim() })
+      body: JSON.stringify({
+        bundleId: state.selected.bundleId,
+        customerName: form.elements.customerName.value.trim(),
+        phone
+      })
     });
     window.location.assign(result.authorizationUrl);
   } catch (error) {

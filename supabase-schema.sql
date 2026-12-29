@@ -152,6 +152,7 @@ create table if not exists public.agent_orders (
   network text not null check (network in ('mtn', 'telecel', 'airteltigo')),
   size_gb numeric(7, 2) not null check (size_gb > 0),
   phone text not null,
+  customer_name text,
   customer_email text not null,
   base_price numeric(12, 2) not null check (base_price > 0),
   sale_price numeric(12, 2) not null check (sale_price >= base_price),
@@ -195,6 +196,8 @@ alter table public.agent_membership_payments
   add column if not exists receipt_sent_at timestamptz;
 alter table public.agent_orders
   add column if not exists customer_email text;
+alter table public.agent_orders
+  add column if not exists customer_name text;
 alter table public.agent_orders
   add column if not exists receipt_sent_at timestamptz;
 alter table public.agent_orders
