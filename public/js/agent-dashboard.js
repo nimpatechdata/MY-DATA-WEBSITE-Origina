@@ -97,6 +97,72 @@ function greeting() {
   return "Good evening";
 }
 
+function loadPlatformSupportWidget() {
+  if (document.getElementById("agent-platform-support-script")) return;
+  const script = document.createElement("script");
+  script.id = "agent-platform-support-script";
+  script.src = "/js/support-widget.js";
+  document.body.append(script);
+}
+
+function renderParentReseller(data) {
+  const { profile, parentReseller } = data;
+  const isTier2 = Number(profile.tier) === 2;
+  document.body.dataset.agentTier = String(profile.tier || 1);
+  const card = $("parent-reseller-card");
+  card.hidden = !isTier2;
+  $("mobile-parent-store-link").hidden = !isTier2 || !parentReseller?.storeUrl;
+  $("mobile-parent-support-link").hidden = !isTier2 || !parentReseller?.storeWhatsapp;
+  if (!isTier2) {
+    $("dashboard-footer").textContent = "NImpatech data bundles · Reseller dashboard";
+    loadPlatformSupportWidget();
+    return;
+  }
+
+  const parentName = parentReseller?.storeName || "Your reseller";
+  const ownerName = parentReseller?.fullName || "";
+  const storeUrl = parentReseller?.storeUrl || "";
+  const digits = String(parentReseller?.storeWhatsapp || "").replace(/\D/g, "");
+  const mark = String(parentName).trim().match(/[A-Za-z0-9]/)?.[0].toUpperCase() || "R";
+  $("parent-reseller-name").textContent = parentName;
+  $("parent-reseller-owner").textContent = ownerName && ownerName !== parentName ? ownerName : "Your main reseller";
+  $("parent-reseller-mark").textContent = mark;
+
+  const storeLink = $("parent-store-link");
+  storeLink.hidden = !storeUrl;
+  storeLink.href = storeUrl || "#";
+  $("mobile-parent-store-link").href = storeUrl || "#";
+  $("mobile-parent-store-name").textContent = `${parentName} store`;
+  const supportLink = $("parent-support-link");
+  supportLink.hidden = !digits;
+  supportLink.href = digits ? `https://wa.me/${digits}` : "#";
+  $("parent-support-number").textContent = digits ? `+${digits}` : "";
+  $("mobile-parent-support-link").href = digits ? `https://wa.me/${digits}` : "#";
+  $("mobile-parent-support-label").textContent = digits ? `WhatsApp support · +${digits}` : "Parent reseller support";
+
+  const brandLink = $("dashboard-brand-link");
+  const brandName = $("dashboard-brand-name");
+  const brandLogo = $("dashboard-brand-logo");
+  brandName.textContent = parentName;
+  brandLink.href = storeUrl || data.store.url || "#";
+  brandLogo.alt = `${parentName} logo`;
+  const safeMark = mark.replace(/[<&>]/g, "");
+  brandLogo.src = parentReseller?.storeLogoUrl || `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#f2b800"/><text x="32" y="43" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" font-weight="700" fill="#15213a">${safeMark}</text></svg>`)}`;
+  brandLogo.onerror = () => {
+    brandLogo.onerror = null;
+    brandLogo.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#f2b800"/><text x="32" y="43" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" font-weight="700" fill="#15213a">${safeMark}</text></svg>`)}`;
+  };
+
+  const headerStoreLink = $("header-store-link");
+  headerStoreLink.hidden = !storeUrl || previewMode;
+  headerStoreLink.href = storeUrl || "#";
+  headerStoreLink.textContent = "Parent reseller store";
+  headerStoreLink.title = `Open ${parentName}`;
+
+  $("dashboard-footer").textContent = `${parentName} · Reseller dashboard`;
+  document.title = `${profile.storeName || "Reseller"} dashboard`;
+}
+
 function setView(name) {
   document.querySelectorAll(".rs-tab[data-view]").forEach((tab) => {
     tab.setAttribute("aria-selected", String(tab.dataset.view === name));
@@ -117,8 +183,8 @@ function setView(name) {
 const STATUS_BADGES = {
   open: ["Store open", "rs-badge--open"],
   owner_closed: ["Store closed", "rs-badge--closed"],
-  admin_closed: ["Paused by NImpatech", "rs-badge--paused"],
-  network_closed: ["Paused by NImpatech", "rs-badge--paused"],
+  admin_closed: ["Store paused", "rs-badge--paused"],
+  network_closed: ["Store paused", "rs-badge--paused"],
   upline_inactive: ["Paused by your reseller", "rs-badge--paused"],
   inactive: ["Membership pending", "rs-badge--closed"]
 };
@@ -129,6 +195,12 @@ function renderHero(data) {
   $("agent-greeting").textContent = `${greeting()}, ${first}`;
   $("hero-eyebrow").textContent = profile.tier === 1 ? "Main reseller" : "Sub-agent reseller";
   $("brand-role").textContent = profile.tier === 1 ? "Main reseller" : "Reseller";
+  if (Number(profile.tier) === 1) {
+    $("dashboard-brand-name").textContent = "NImpatech";
+    $("dashboard-brand-logo").src = "/img/logo.svg";
+    $("dashboard-brand-logo").alt = "NImpatech logo";
+    $("dashboard-brand-link").href = "/";
+  }
   $("hero-store-name").textContent = `${store.name || profile.fullName} · storefront`;
 
   const tierBadge = $("tier-badge");
@@ -436,7 +508,7 @@ function pricingRow(item) {
   ]);
   const baseCell = cell("Base cost", [
     el("strong", {}, money(item.baseCost)),
-    el("small", { class: "rs-help", style: "display:block" }, state.data.profile.tier === 2 ? "Your Tier 1 reseller's price" : "Admin base cost")
+    el("small", { class: "rs-help", style: "display:block" }, state.data.profile.tier === 2 ? "Your reseller's price" : "Admin base cost")
   ], "num");
   const priceCell = cell("Your selling price", [input, note], "rs-table__wide");
   const profitCell = cell("Profit per sale", profit, "num");
@@ -764,11 +836,12 @@ function wholesaleRow(item) {
 function renderAll(data) {
   state.data = data;
   const isTier1 = data.profile.tier === 1;
-  $("pricing-base-heading").textContent = isTier1 ? "Admin base cost" : "Tier 1 base price";
+  $("pricing-base-heading").textContent = isTier1 ? "Admin base cost" : "Reseller base price";
   $("pricing-cost-note").textContent = isTier1
     ? "Your price is also the base price for your sub-resellers. Your margin is credited after delivery."
-    : "Your Tier 1 reseller's saved price is your base. Any amount you add above it is your profit after delivery.";
+    : "Your reseller's saved price is your base. Any amount you add above it is your profit after delivery.";
   renderHero(data);
+  renderParentReseller(data);
   renderMetrics(data);
   renderProductMix(data.productMix || []);
   if (!state.group || !data.groups.some((group) => group.id === state.group)) state.group = data.groups[0]?.id || "mtn";

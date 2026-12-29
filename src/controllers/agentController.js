@@ -476,6 +476,23 @@ const getDashboard = safeHandler(async (req, res) => {
   }));
   const minimumWithdrawalGhs = minimumWithdrawal();
   const pendingPayouts = round2((pending || []).reduce((total, row) => total + Number(row.amount), 0));
+  let parentReseller = null;
+  if (profile.tier === 2 && profile.referred_by) {
+    const { data: parent, error: parentError } = await admin.from("agent_profiles")
+      .select("tier, full_name, store_name, store_slug, store_logo_url, store_whatsapp")
+      .eq("user_id", profile.referred_by)
+      .maybeSingle();
+    if (parentError) throw parentError;
+    if (parent && Number(parent.tier) === 1) {
+      parentReseller = {
+        fullName: parent.full_name || "",
+        storeName: parent.store_name || parent.full_name || "Your reseller",
+        storeLogoUrl: parent.store_logo_url || null,
+        storeWhatsapp: parent.store_whatsapp || null,
+        storeUrl: parent.store_slug ? agentStore.storeUrl(siteUrl(), parent.store_slug) : null
+      };
+    }
+  }
 
   res.json({
     profile: {
@@ -498,6 +515,7 @@ const getDashboard = safeHandler(async (req, res) => {
       customBio: profile.custom_bio || "",
       whatsappGroupUrl: profile.tier === 1 ? profile.whatsapp_group_url || "" : ""
     },
+    parentReseller,
     store: { ...agentStore.publicStore(profile, status, siteUrl()), reason: status.reason, ownerOpen: profile.store_open !== false },
     metrics: {
       ...metrics,

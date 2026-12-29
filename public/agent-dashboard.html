@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0f1f3d" />
-    <title>Reseller dashboard · NImpatech data bundles</title>
+    <title>Reseller dashboard</title>
     <link rel="icon" type="image/svg+xml" href="/img/favicon.svg" />
     <link rel="apple-touch-icon" href="/img/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -17,7 +17,7 @@
   <body class="rs-page dashboard-page agent-dashboard-page">
     <header class="rs-header">
       <div class="rs-header__inner">
-        <a class="rs-brand" href="/"><img src="/img/logo.svg" alt="NImpatech logo" width="30" height="30" /><span>NImpatech <strong id="brand-role">Reseller</strong></span></a>
+        <a class="rs-brand" id="dashboard-brand-link" href="/"><img id="dashboard-brand-logo" src="/img/favicon.svg" alt="Reseller logo" width="30" height="30" /><span id="dashboard-brand-name">Reseller</span><strong id="brand-role">Reseller</strong></a>
         <span class="rs-header__spacer"></span>
         <div class="header-actions">
           <a class="rs-header__link" id="header-store-link" href="/" hidden>View my store</a>
@@ -62,10 +62,21 @@
           <div class="rs-mobile-menu-panel" id="mobile-menu-panel" hidden>
             <button type="button" data-menu-view="storefront"><span aria-hidden="true">⌘</span> Store settings</button>
             <button type="button" data-menu-view="network" id="mobile-network-link" hidden><span aria-hidden="true">♧</span> My Sub-Agents</button>
+            <a class="rs-mobile-parent-link" id="mobile-parent-store-link" href="#" target="_blank" rel="noopener" hidden><span aria-hidden="true">↗</span><span id="mobile-parent-store-name">Parent reseller store</span></a>
+            <a class="rs-mobile-parent-link" id="mobile-parent-support-link" href="#" target="_blank" rel="noopener" hidden><span aria-hidden="true">☏</span><span id="mobile-parent-support-label">Parent reseller support</span></a>
             <button type="button" id="mobile-signout"><span aria-hidden="true">↪</span> Sign out</button>
           </div>
         </div>
       </nav>
+      <aside class="rs-parent-card" id="parent-reseller-card" aria-label="Your reseller support" hidden>
+        <p class="rs-eyebrow">Your reseller</p>
+        <div class="rs-parent-card__identity">
+          <span class="rs-parent-card__logo" id="parent-reseller-mark" aria-hidden="true">R</span>
+          <div><strong id="parent-reseller-name"></strong><small id="parent-reseller-owner"></small></div>
+        </div>
+        <a class="rs-parent-card__link" id="parent-store-link" href="#" target="_blank" rel="noopener">Open reseller store</a>
+        <a class="rs-parent-card__support" id="parent-support-link" href="#" target="_blank" rel="noopener" hidden>WhatsApp support <strong id="parent-support-number"></strong></a>
+      </aside>
       </div>
       <div class="rs-content">
       <section class="rs-panel" id="view-overview" data-view-panel="overview">
@@ -202,11 +213,11 @@
           <div class="rs-card">
             <p class="rs-eyebrow">Pending payouts</p>
             <h2 class="rs-title" id="wallet-pending">GHS 0.00</h2>
-            <p class="rs-muted">Requests waiting for NImpatech to send the money.</p>
+            <p class="rs-muted">Requests waiting for review.</p>
           </div>
           <div class="rs-card">
             <p class="rs-eyebrow">How payouts work</p>
-            <p class="rs-muted">Your account name is checked against your mobile money number before you can request a withdrawal. Payouts are sent by NImpatech and marked paid with a transaction reference.</p>
+            <p class="rs-muted">Your account name is checked against your mobile money number before a withdrawal. You can follow its status and payment reference here.</p>
           </div>
         </div>
         <div class="rs-card">
@@ -321,7 +332,7 @@
       </div>
 
       <p class="rs-message" id="dash-message" role="status" aria-live="polite"></p>
-      <footer class="rs-foot">NImpatech data bundles <span aria-hidden="true">·</span> Reseller dashboard</footer>
+      <footer class="rs-foot" id="dashboard-footer">Reseller dashboard</footer>
     </main>
 
     <dialog class="rs-modal" id="withdraw-dialog" aria-labelledby="withdraw-title">
@@ -329,7 +340,7 @@
         <button class="rs-modal__close" type="button" id="withdraw-close" aria-label="Close">×</button>
         <p class="rs-eyebrow">Mobile money</p>
         <h2 id="withdraw-title">Request a withdrawal</h2>
-        <p class="rs-muted">Money is sent by NImpatech after review.</p>
+        <p class="rs-muted">Your request will be reviewed and its status will appear in payout history.</p>
         <label class="rs-field"><span>Amount (GHS)</span><input name="amount" type="number" step="0.01" min="0" required /></label>
         <label class="rs-field"><span>Mobile money network</span>
           <select name="network">
@@ -395,8 +406,6 @@
     </dialog>
 
     <script src="/js/agent-dashboard.js" defer></script>
-    <script src="/js/site-chrome.js" defer></script>
-    <script src="/js/support-widget.js" defer></script>
     <script src="/js/nav-drawer.js" defer></script>
     <script src="/js/notification-bar.js" defer></script>
   </body>
