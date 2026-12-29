@@ -2,6 +2,19 @@
 (function () {
   const forgotForm = document.getElementById("forgot-form");
   const resetForm = document.getElementById("reset-form");
+  const requestedReturnTo = new URLSearchParams(window.location.search).get("returnTo");
+  const authReturnTo = requestedReturnTo === "/agents.html#login" ? requestedReturnTo : "/account.html";
+
+  const returnLink = document.getElementById("auth-return-link");
+  if (returnLink && authReturnTo === "/agents.html#login") {
+    returnLink.href = authReturnTo;
+    returnLink.textContent = "Back to reseller sign in";
+  }
+  const requestLink = document.getElementById("reset-request-link");
+  if (requestLink && authReturnTo === "/agents.html#login") {
+    requestLink.href = `/forgot-password?returnTo=${encodeURIComponent(authReturnTo)}`;
+    requestLink.textContent = "Request another reseller password reset link";
+  }
 
   async function post(url, body) {
     const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -18,7 +31,10 @@
       button.disabled = true;
       message.textContent = "Sending…";
       try {
-        const data = await post("/api/customers/forgot-password", { email: forgotForm.elements.email.value });
+        const data = await post("/api/customers/forgot-password", {
+          email: forgotForm.elements.email.value,
+          ...(authReturnTo === "/agents.html#login" ? { returnTo: authReturnTo } : {})
+        });
         message.textContent = data.message;
         message.classList.add("is-success");
       } catch (error) {
@@ -51,7 +67,7 @@
           message.classList.add("is-success");
           resetForm.hidden = true;
           window.history.replaceState(null, "", "/reset-password");
-          setTimeout(() => { window.location.href = "/account.html"; }, 1800);
+          setTimeout(() => { window.location.href = authReturnTo; }, 1800);
         } catch (error) {
           message.textContent = error.message;
           button.disabled = false;

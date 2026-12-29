@@ -262,6 +262,7 @@ function publicSiteUrl(req) {
 // Always answers the same way so it cannot reveal which emails have accounts.
 const forgotPassword = safeHandler(async (req, res) => {
   const email = String(req.body?.email || "").trim().toLowerCase();
+  const returnTo = req.body?.returnTo === "/agents.html#login" ? "/agents.html#login" : null;
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     if (!resendService.isConfigured()) {
       throw httpError("Password reset email is not configured. Add RESEND_API_KEY and RESEND_FROM in Vercel.", 503);
@@ -283,7 +284,8 @@ const forgotPassword = safeHandler(async (req, res) => {
         console.error("Password reset request could not be marked:", metadataError.status, metadataError.message);
       } else {
         // The link goes to our own reset page, which verifies the token itself. Supabase's redirect settings are not used.
-        const link = `${origin}/reset-password?token_hash=${encodeURIComponent(data.properties.hashed_token)}&type=recovery&request_id=${encodeURIComponent(requestId)}`;
+        const returnQuery = returnTo ? `&returnTo=${encodeURIComponent(returnTo)}` : "";
+        const link = `${origin}/reset-password?token_hash=${encodeURIComponent(data.properties.hashed_token)}&type=recovery&request_id=${encodeURIComponent(requestId)}${returnQuery}`;
         try {
           await resendService.sendEmail({
             to: email,

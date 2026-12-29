@@ -91,7 +91,13 @@
 .agent-form { display: grid; gap: 8px; }
 .agent-form label,.sale-dialog label { margin: 4px 0 0; color: #58677c; font-size: 11px; font-weight: 700; }
 .agent-form input,.sale-dialog input { width: 100%; min-height: 42px; padding: 10px 12px; border: 1px solid #dce2e9; border-radius: 6px; background: white; color: var(--agent-ink); font: inherit; font-size: 13px; }
+.agent-form .pw-wrap { position: relative; display: block; width: 100%; }
+.agent-form .pw-wrap input { padding-right: 46px; }
+.agent-form .pw-toggle { position: absolute; top: 50%; right: 5px; display: grid; width: 36px; height: 36px; place-items: center; transform: translateY(-50%); border: 0; border-radius: 5px; background: transparent; color: #58677c; cursor: pointer; }
+.agent-form .pw-toggle:hover,.agent-form .pw-toggle:focus-visible { background: #eef2f6; color: var(--agent-ink); }
+.agent-form .pw-toggle svg { width: 20px; height: 20px; }
 .agent-form input:focus,.sale-dialog input:focus { outline: 2px solid rgba(255,182,0,.38); border-color: #d89b00; }
+.agent-forgot-link { justify-self: end; color: #315b8b; font-size: 11px; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
 .agent-primary-button,.agent-secondary-button { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0 16px; border: 0; border-radius: 6px; background: var(--agent-ink); color: white; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
 .agent-primary-button { background: #169d5a; }
 .agent-primary-button:hover { background: #0e8148; }
