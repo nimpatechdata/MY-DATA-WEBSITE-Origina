@@ -115,6 +115,10 @@ alter table public.agent_profiles
 alter table public.agent_profiles
   add column if not exists membership_granted_at timestamptz;
 
+-- Older agent_profiles tables may predate this optional field.
+alter table public.agent_profiles
+  add column if not exists referral_credits integer;
+
 alter table public.agent_profiles
   alter column referral_credits drop default;
 
