@@ -8,6 +8,20 @@ const agentController = require("./agentController");
 const { safeHandler } = agentController;
 const WITHDRAWAL_STATUSES = ["pending", "paid", "rejected", "all"];
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const ORDER_AUDIT_TABLE = "storefront_order_audit";
+
+async function recordAgentOrderAudit(admin, { orderId, action, adminEmail, previousStatus, newStatus, note }) {
+  const { error } = await admin.from(ORDER_AUDIT_TABLE).insert({
+    order_id: orderId,
+    action,
+    admin_email: adminEmail || null,
+    previous_status: previousStatus,
+    new_status: newStatus,
+    note: note || null,
+    created_at: new Date().toISOString()
+  });
+  if (error) console.error("Reseller order audit insert failed:", error.message);
+}
 
 async function namesFor(admin, ids) {
   const unique = [...new Set(ids.filter(Boolean))];
@@ -148,6 +162,46 @@ const markOrderDelivered = safeHandler(async (req, res) => {
   res.json({ id: order.id, status: order.status });
 }, "Could not mark this order delivered.");
 
+const confirmPaidAgentOrder = safeHandler(async (req, res) => {
+  const admin = supabase.getAdminClient();
+  const id = String(req.params.id || "");
+  const note = String(req.body?.note || "").trim().slice(0, 240);
+  if (!UUID_PATTERN.test(id)) throw httpError("Reseller order was not found.", 404);
+  if (note.length < 8) throw httpError("Add a short note describing how you verified this Paystack payment.", 400);
+  const { data: before, error } = await admin.from("agent_orders").select("status").eq("id", id).maybeSingle();
+  if (error) throw error;
+  if (!before) throw httpError("Reseller order was not found.", 404);
+  const result = await agentOrders.adminConfirmPaidAndDeliver({ admin, orderId: id, adminEmail: req.admin?.email, note });
+  await recordAgentOrderAudit(admin, {
+    orderId: id,
+    action: "admin_confirmed_payment_and_dispatched",
+    adminEmail: req.admin?.email,
+    previousStatus: before.status,
+    newStatus: result.order.status,
+    note
+  });
+  res.json({ order: { id, status: result.order.status, providerStatus: result.order.provider_status }, deliveryError: result.deliveryError || null });
+}, "Could not confirm and dispatch this reseller order.");
+
+const resendFailedAgentOrder = safeHandler(async (req, res) => {
+  const admin = supabase.getAdminClient();
+  const id = String(req.params.id || "");
+  if (!UUID_PATTERN.test(id)) throw httpError("Reseller order was not found.", 404);
+  const { data: before, error } = await admin.from("agent_orders").select("status").eq("id", id).maybeSingle();
+  if (error) throw error;
+  if (!before) throw httpError("Reseller order was not found.", 404);
+  const result = await agentOrders.resendFailedAgentOrder({ admin, orderId: id });
+  await recordAgentOrderAudit(admin, {
+    orderId: id,
+    action: "reseller_order_resent_to_provider",
+    adminEmail: req.admin?.email,
+    previousStatus: before.status,
+    newStatus: result.order.status,
+    note: result.deliveryError || "Admin resent the paid reseller order to the delivery provider."
+  });
+  res.json({ order: { id, status: result.order.status, providerStatus: result.order.provider_status }, deliveryError: result.deliveryError || null });
+}, "Could not resend this reseller order.");
+
 const getResultCheckers = safeHandler(async (_req, res) => {
   res.json({ checkers: await agentCatalog.getResultCheckers() });
 }, "Could not load result checkers.");
@@ -170,6 +224,8 @@ module.exports = {
   setAccountStatus,
   listManualOrders,
   markOrderDelivered,
+  confirmPaidAgentOrder,
+  resendFailedAgentOrder,
   getResultCheckers,
   saveResultCheckers
 };

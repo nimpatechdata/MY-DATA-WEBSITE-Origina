@@ -215,13 +215,41 @@ function logout(_req, res) {
 
 async function list(req, res) {
   try {
-    const allOrders = await orders.listOrders();
-    const summary = allOrders.reduce((result, order) => {
-      result.total += 1;
-      result[order.status] = (result[order.status] || 0) + 1;
-      return result;
-    }, { total: 0 });
-    const output = allOrders.map((order) => ({
+    const admin = supabase.getAdminClient();
+    async function listAllResellerOrders() {
+      const pageSize = 1000;
+      const rows = [];
+      for (let start = 0; ; start += pageSize) {
+        const { data, error } = await admin.from("agent_orders")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .range(start, start + pageSize - 1);
+        if (error) throw error;
+        rows.push(...(data || []));
+        if (!data || data.length < pageSize) return rows;
+      }
+    }
+    const [allOrders, resellerOrders] = await Promise.all([
+      orders.listAllOrders(),
+      listAllResellerOrders()
+    ]);
+
+    const profileIds = [...new Set(resellerOrders.flatMap((order) => [order.agent_id, order.tier1_agent_id]).filter(Boolean))];
+    const profileChunks = [];
+    for (let start = 0; start < profileIds.length; start += 500) {
+      profileChunks.push(profileIds.slice(start, start + 500));
+    }
+    const profileResults = await Promise.all(profileChunks.map((ids) =>
+      admin.from("agent_profiles").select("user_id, full_name, store_name, tier").in("user_id", ids)
+    ));
+    const profiles = new Map();
+    for (const profileResult of profileResults) {
+      if (profileResult.error) throw profileResult.error;
+      for (const profile of profileResult.data || []) profiles.set(profile.user_id, profile);
+    }
+
+    const websiteOrders = allOrders.map((order) => ({
       id: order.id,
       createdAt: order.createdAt,
       network: order.networkName || order.network,
@@ -243,8 +271,54 @@ async function list(req, res) {
       manualOverrides: order.delivery?.manualOverrides?.length || 0,
       alwaysInstant: Boolean(order.alwaysInstant),
       estimatedMinutes: order.delivery?.estimatedMinutes ?? Number(process.env.DATAMART_DELIVERY_ESTIMATE_MINUTES || 5),
-      estimatedDeliveryAt: order.delivery?.estimatedDeliveryAt || null
+      estimatedDeliveryAt: order.delivery?.estimatedDeliveryAt || null,
+      source: "website",
+      sellerStore: "Main storefront",
+      sellerRole: "Website"
     }));
+
+    const resellerRows = resellerOrders.map((order) => {
+      const seller = profiles.get(order.agent_id);
+      const upline = profiles.get(order.tier1_agent_id);
+      const statusPaid = ["paid", "paid_awaiting_delivery", "delivered", "delivery_failed", "delivery_review"].includes(order.status);
+      return {
+        id: order.id,
+        createdAt: order.created_at,
+        network: order.product_group === "checkers" ? "Result checker" : order.network,
+        size: order.size_label || `${Number(order.size_gb || 0)}GB`,
+        phone: order.phone,
+        customerName: order.customer_name || null,
+        email: order.customer_email || null,
+        priceGhs: Number(order.sale_price || 0),
+        status: order.status,
+        paymentPaid: Boolean(order.paid_at) || statusPaid,
+        orderReference: order.paystack_reference || order.id,
+        deliveryStatus: order.provider_status || null,
+        deliveryMessage: order.failure_message || null,
+        delivered: order.status === "delivered",
+        failed: ["payment_failed", "delivery_failed"].includes(order.status),
+        providerOrderReference: order.justice_reference || null,
+        providerTransactionReference: order.paystack_reference || null,
+        deliveredAt: order.delivered_at || null,
+        manualOverrides: 0,
+        alwaysInstant: false,
+        estimatedMinutes: Number(process.env.DATAMART_DELIVERY_ESTIMATE_MINUTES || 5),
+        estimatedDeliveryAt: null,
+        source: "reseller",
+        productGroup: order.product_group,
+        sellerStore: seller?.store_name || "Reseller store",
+        sellerName: seller?.full_name || "",
+        sellerRole: Number(seller?.tier) === 2 ? "Sub-agent reseller" : "Reseller",
+        uplineStore: Number(seller?.tier) === 2 ? (upline?.store_name || "") : ""
+      };
+    });
+
+    const output = [...websiteOrders, ...resellerRows].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    const summary = output.reduce((result, order) => {
+      result.total += 1;
+      result[order.status] = (result[order.status] || 0) + 1;
+      return result;
+    }, { total: 0 });
     return res.json({ summary, orders: output });
   } catch (error) {
     console.error("Admin order listing failed:", error.message);

@@ -15,6 +15,9 @@ async function handleSubAgentPayment(reference, res) {
     const result = await agentOrders.fulfilAgentOrder({ admin, order: agentOrder, reference });
     return res.json({ received: true, processed: true, kind: "sub_agent", status: result.order?.status || null });
   } catch (error) {
+    if (error.statusCode === 402) {
+      return res.status(503).json({ received: true, processed: false, reason: "Paystack success is waiting for transaction verification." });
+    }
     // Business rejections (already processed, mismatched reference) are final. Acknowledge them so Paystack does not retry.
     if (error.statusCode && error.statusCode < 500) {
       return res.json({ received: true, processed: false, reason: error.message });
@@ -76,10 +79,17 @@ async function handlePaymentWebhook(req, res) {
       return handleSubAgentPayment(reference, res);
     }
 
-    return checkoutController.confirmPayment(
-      { body: { orderId: order.id, reference } },
-      res
-    );
+    const confirmationResponse = {
+      statusCode: 200,
+      body: null,
+      status(code) { this.statusCode = code; return this; },
+      json(body) { this.body = body; return this; }
+    };
+    await checkoutController.confirmPayment({ body: { orderId: order.id, reference } }, confirmationResponse);
+    if (confirmationResponse.statusCode === 402 || confirmationResponse.statusCode >= 500) {
+      return res.status(503).json({ received: true, processed: false, reason: "Paystack success is waiting for payment or delivery processing." });
+    }
+    return res.status(confirmationResponse.statusCode).json(confirmationResponse.body || { received: true, processed: true });
   } catch (error) {
     console.error("Paystack webhook processing failed:", error.message);
     return res.status(503).json({ error: "Payment event processing is temporarily unavailable." });

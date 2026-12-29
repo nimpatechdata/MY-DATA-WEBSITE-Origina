@@ -223,8 +223,7 @@ async function fulfilAgentOrder({ admin, order, reference }) {
     return { order, receiptSent: receipt.sent };
   }
   if (order.status === "delivery_failed") throw httpError("The provider rejected this order. Contact support before retrying.", 409);
-  if (order.status === "payment_failed") throw httpError("Payment was not completed for this order.", 402);
-  if (order.status !== "awaiting_payment") throw httpError("This order cannot be confirmed again.", 409);
+  if (!["awaiting_payment", "payment_failed"].includes(order.status)) throw httpError("This order cannot be confirmed again.", 409);
   if (reference !== order.paystack_reference) throw httpError("Payment reference does not match this order.", 400);
 
   const verification = await paymentService.verifyPayment(reference, order.paystack_reference, Number(order.sale_price));
@@ -235,7 +234,7 @@ async function fulfilAgentOrder({ admin, order, reference }) {
   const { data: claimed, error: lockError } = await admin.from("agent_orders")
     .update({ status: "delivery_review", paid_at: now, updated_at: now })
     .eq("id", order.id)
-    .eq("status", "awaiting_payment")
+    .in("status", ["awaiting_payment", "payment_failed"])
     .select("*")
     .maybeSingle();
   if (lockError) throw lockError;
@@ -307,6 +306,96 @@ async function fulfilAgentOrder({ admin, order, reference }) {
   return { order: updated, receiptSent: receipt.sent };
 }
 
+// Admin recovery claims an unconfirmed/failed payment or a failed delivery before dispatching once.
+async function dispatchClaimedAgentOrder({ admin, order }) {
+  const receipt = await sendAgentOrderReceipt(admin, { ...order, status: "paid" });
+  if (order.product_group === "checkers") {
+    const { error } = await admin.from("agent_orders").update({
+      provider_status: "MANUAL",
+      failure_message: "Support will send this result checker and mark it delivered. Your profit is credited then.",
+      updated_at: new Date().toISOString()
+    }).eq("id", order.id);
+    if (error) throw error;
+    const { data, error: readError } = await admin.from("agent_orders").select("*").eq("id", order.id).single();
+    if (readError) throw readError;
+    return { order: data, receiptSent: receipt.sent, manual: true };
+  }
+
+  let delivery;
+  try {
+    delivery = await vtuService.deliverBundle({
+      id: order.id,
+      network: order.network,
+      size: order.size_label || `${Number(order.size_gb)}GB`,
+      phone: order.phone,
+      priceGhs: Number(order.sale_price),
+      bundleId: order.bundle_id || `${order.network}-${order.size_gb}gb`
+    });
+  } catch (error) {
+    const status = error.providerRejected ? "delivery_failed" : "delivery_review";
+    const { error: updateError } = await admin.from("agent_orders").update({
+      status,
+      failure_message: String(error.message || "Delivery failed").slice(0, 400),
+      failure_details: { rateLimit: error.rateLimit || null, ...(error.providerDetails || {}) },
+      updated_at: new Date().toISOString()
+    }).eq("id", order.id);
+    if (updateError) throw updateError;
+    const { data } = await admin.from("agent_orders").select("*").eq("id", order.id).single();
+    return { order: data, receiptSent: receipt.sent, deliveryError: error.message };
+  }
+
+  if (delivery.failed) {
+    const { error } = await admin.from("agent_orders").update({
+      status: "delivery_failed",
+      justice_reference: delivery.providerReference,
+      provider_status: delivery.providerStatus,
+      updated_at: new Date().toISOString()
+    }).eq("id", order.id);
+    if (error) throw error;
+  } else if (delivery.delivered) {
+    await creditDelivered(admin, order, delivery.providerReference, delivery.providerStatus);
+  } else {
+    const { error } = await admin.from("agent_orders").update({
+      status: "paid_awaiting_delivery",
+      justice_reference: delivery.providerReference,
+      provider_status: delivery.providerStatus,
+      updated_at: new Date().toISOString()
+    }).eq("id", order.id);
+    if (error) throw error;
+  }
+
+  const { data, error } = await admin.from("agent_orders").select("*").eq("id", order.id).single();
+  if (error) throw error;
+  return { order: data, receiptSent: receipt.sent, deliveryError: delivery.failed ? "The provider rejected this delivery." : null };
+}
+
+async function adminConfirmPaidAndDeliver({ admin, orderId, adminEmail, note }) {
+  const now = new Date().toISOString();
+  const { data: claimed, error } = await admin.from("agent_orders").update({
+    status: "delivery_review",
+    paid_at: now,
+    provider_status: "ADMIN_CONFIRMED_PAID",
+    failure_message: null,
+    failure_details: { adminPaymentConfirmation: { adminEmail: adminEmail || null, note, confirmedAt: now } },
+    updated_at: now
+  }).eq("id", orderId).in("status", ["awaiting_payment", "payment_failed"]).select("*").maybeSingle();
+  if (error) throw error;
+  if (!claimed) throw httpError("Only an unconfirmed payment can be manually confirmed. Refresh and check its status.", 409);
+  return dispatchClaimedAgentOrder({ admin, order: claimed });
+}
+
+async function resendFailedAgentOrder({ admin, orderId }) {
+  const { data: claimed, error } = await admin.from("agent_orders").update({
+    status: "delivery_review",
+    provider_status: "ADMIN_RESENDING",
+    failure_message: null,
+    updated_at: new Date().toISOString()
+  }).eq("id", orderId).eq("status", "delivery_failed").not("paid_at", "is", null).select("*").maybeSingle();
+  if (error) throw error;
+  if (!claimed) throw httpError("Only a paid failed reseller delivery can be resent. Refresh and check its status.", 409);
+  return dispatchClaimedAgentOrder({ admin, order: claimed });
+}
+
 // Support action for result checkers: marks the order delivered and credits the profit once.
 async function markManuallyDelivered({ admin, orderId }) {
   const { data: order, error } = await admin.from("agent_orders").select("*").eq("id", orderId).maybeSingle();
@@ -353,6 +442,8 @@ module.exports = {
   validateRecipient,
   createSale,
   fulfilAgentOrder,
+  adminConfirmPaidAndDeliver,
+  resendFailedAgentOrder,
   markManuallyDelivered,
   refreshAgentOrder,
   findOrderByReference,

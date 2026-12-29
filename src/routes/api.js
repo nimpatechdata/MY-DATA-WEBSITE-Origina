@@ -153,6 +153,8 @@ router.get("/admin/recruitment-earnings", adminController.requireAdmin, safeRout
 router.put("/admin/withdrawals/:id", adminController.requireAdmin, safeRoute(adminNetworkController.reviewWithdrawal));
 router.get("/admin/agent-orders/manual", adminController.requireAdmin, safeRoute(adminNetworkController.listManualOrders));
 router.post("/admin/agent-orders/:id/mark-delivered", adminController.requireAdmin, safeRoute(adminNetworkController.markOrderDelivered));
+router.post("/admin/agent-orders/:id/confirm-paid", adminController.requireAdmin, safeRoute(adminNetworkController.confirmPaidAgentOrder));
+router.post("/admin/agent-orders/:id/resend", adminController.requireAdmin, safeRoute(adminNetworkController.resendFailedAgentOrder));
 router.get("/admin/result-checkers", adminController.requireAdmin, safeRoute(adminNetworkController.getResultCheckers));
 router.put("/admin/result-checkers", adminController.requireAdmin, safeRoute(adminNetworkController.saveResultCheckers));
 

@@ -6,6 +6,7 @@ const loginError = document.getElementById("login-error");
 const dashboardError = document.getElementById("dashboard-error");
 const logout = document.getElementById("logout");
 const statusLabels = { awaiting_payment: "Attempted · unpaid", payment_failed: "Payment failed", processing: "Processing", paid_awaiting_delivery: "Awaiting delivery", delivered: "Delivered", delivery_failed: "Delivery failed", delivery_review: "Needs review", demo_pending: "Demo" };
+statusLabels.paid = "Paid · queued";
 
 function ensureRecruitmentPanel() {
   if (document.getElementById("recruitment-earnings-panel")) return;
@@ -28,15 +29,6 @@ async function loadRecruitmentEarnings() {
   errorNode.textContent = "";
 }
 function showDashboard() { loginPanel.hidden = true; dashboard.hidden = false; logout.hidden = false; if (!document.getElementById("agent-preview-link")) { const link = document.createElement("a"); link.id = "agent-preview-link"; link.className = "btn btn-ghost"; link.href = "/agents/dashboard?preview=1"; link.textContent = "Preview sub-agent store"; document.querySelector(".admin-overview").append(link); } if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); loadOrders(); loadPrices(); loadRecruitmentEarnings().catch((error) => { const node = document.getElementById("recruitment-earnings-error"); if (node) node.textContent = error.message; }); loadSiteSettings().catch((error) => { document.getElementById("settings-error").textContent = error.message; }); }
-async function loadOrders() {
-  dashboardError.textContent = "Loading…";
-  const response = await fetch("/api/admin/activity");
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "Could not load orders.");
-  document.getElementById("admin-stats").innerHTML = Object.entries(data.summary).map(([key, value]) => `<article><span>${statusLabels[key] || key}</span><strong>${value}</strong></article>`).join("");
-  document.getElementById("orders-body").innerHTML = data.orders.map((order) => `<tr><td>${new Date(order.createdAt).toLocaleString("en-GH")}</td><td>${order.phone}<small>${order.email || "No email"}</small></td><td>${order.network} · ${order.size}</td><td>GHS ${Number(order.priceGhs || 0).toFixed(2)}</td><td>${order.paymentPaid ? "Paid" : "Not paid"}</td><td><span class="status-pill ${order.status}">${statusLabels[order.status] || order.status}</span><small>${order.deliveryStatus || "—"}</small></td><td><code>${order.id.slice(0, 14)}…</code></td></tr>`).join("");
-  dashboardError.textContent = "";
-}
 document.getElementById("login-form").addEventListener("submit", async (event) => { event.preventDefault(); loginError.textContent = ""; const response = await fetch("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: document.getElementById("admin-email").value, password: document.getElementById("admin-password").value }) }); const data = await response.json(); if (!response.ok) { loginError.textContent = data.error || "Login failed."; return; } showDashboard(); });
 document.getElementById("refresh").addEventListener("click", () => loadOrders().catch((error) => { dashboardError.textContent = error.message; }));
 logout.addEventListener("click", async () => { await fetch("/api/admin/logout", { method: "POST" }); window.location.reload(); });
@@ -48,10 +40,20 @@ function formatDate(value) { return value ? new Date(value).toLocaleString("en-G
 // Unpaid or already-delivered orders cannot be overridden; the server enforces the same rules.
 function resendFailedButton(order) {
   if (!order.paymentPaid || order.status !== "delivery_failed") return "";
+  if (order.source === "reseller") return `<button class="btn btn-ghost resend-order-btn" type="button" data-resend-agent-order-id="${escapeHtml(order.id)}">Resend to provider</button>`;
   return `<button class="btn btn-ghost resend-order-btn" type="button" data-resend-order-id="${escapeHtml(order.id)}">Resend to provider</button>`;
 }
 
+function confirmAgentPaymentButton(order) {
+  if (order.source !== "reseller" || order.paymentPaid || !["awaiting_payment", "payment_failed"].includes(order.status)) return "";
+  return `<button class="btn btn-ghost confirm-agent-payment-btn" type="button" data-confirm-agent-payment-id="${escapeHtml(order.id)}">Confirm paid + deliver</button>`;
+}
+
 function markDeliveredButton(order) {
+  if (order.source === "reseller") {
+    if (order.productGroup !== "checkers" || order.status !== "delivery_review") return "";
+    return `<button class="btn btn-ghost mark-agent-delivered-btn" type="button" data-mark-agent-delivered-id="${escapeHtml(order.id)}">Mark checker delivered</button>`;
+  }
   const blocked = ["delivered", "awaiting_payment", "payment_failed", "demo_pending"].includes(order.status);
   const reason = order.status === "delivered" ? "Already delivered" : blocked ? "Only paid orders can be marked delivered" : "Mark as delivered without sending data to the provider";
   return `<button class="btn btn-ghost mark-delivered-btn" type="button" data-order-id="${escapeHtml(order.id)}" ${blocked ? "disabled" : ""} title="${escapeHtml(reason)}">Mark as delivered</button>${order.manualOverrides ? `<small>Overridden ${Number(order.manualOverrides)}×</small>` : ""}`;
@@ -78,6 +80,31 @@ async function loadOrders() {
   if (!response.ok) throw new Error(data.error || "Could not load orders.");
   document.getElementById("admin-stats").innerHTML = Object.entries(data.summary).map(([key, value]) => `<article><span>${escapeHtml(statusLabels[key] || key)}</span><strong>${value}</strong></article>`).join("");
   document.getElementById("orders-body").innerHTML = data.orders.map((order) => `<tr><td>${formatDate(order.createdAt)}</td><td><strong>${escapeHtml(order.customerName || "Name not recorded")}</strong><small>${escapeHtml(order.phone)}</small></td><td>${escapeHtml(order.network)} · ${escapeHtml(order.size)}</td><td>GHS ${Number(order.priceGhs || 0).toFixed(2)}</td><td>${order.paymentPaid ? "Paid" : "Not paid"}</td><td><span class="status-pill ${escapeHtml(order.status)}">${escapeHtml(statusLabels[order.status] || order.status)}</span><small>${escapeHtml(order.deliveryStatus || "—")}</small>${order.deliveryMessage ? `<small>${escapeHtml(order.deliveryMessage)}</small>` : ""}<small>${escapeHtml(etaText(order))}</small></td><td><code>${escapeHtml(order.orderReference)}</code>${order.providerOrderReference ? `<small>Datamart: ${escapeHtml(order.providerOrderReference)}</small>` : ""}${order.providerTransactionReference ? `<small>Transaction: ${escapeHtml(order.providerTransactionReference)}</small>` : ""}</td><td>${resendFailedButton(order)}${markDeliveredButton(order)}</td></tr>`).join("");
+  const ordersBody = document.getElementById("orders-body");
+  const headingRow = ordersBody.closest("table").querySelector("thead tr");
+  if (!headingRow.querySelector("[data-reseller-heading]")) {
+    const heading = document.createElement("th");
+    heading.dataset.resellerHeading = "true";
+    heading.textContent = "Seller / store";
+    headingRow.insertBefore(heading, headingRow.children[2]);
+  }
+  [...ordersBody.rows].forEach((row, index) => {
+    const order = data.orders[index];
+    const sellerCell = document.createElement("td");
+    const seller = document.createElement("strong");
+    seller.textContent = order.sellerStore || "Main storefront";
+    const role = document.createElement("small");
+    role.textContent = order.source === "reseller"
+      ? `${order.sellerRole || "Reseller"}${order.sellerName ? ` · ${order.sellerName}` : ""}${order.uplineStore ? ` · under ${order.uplineStore}` : ""}`
+      : "Website";
+    sellerCell.append(seller, role);
+    row.insertBefore(sellerCell, row.children[2]);
+    const actions = row.lastElementChild;
+    if (order.source === "reseller" && !order.paymentPaid && ["awaiting_payment", "payment_failed"].includes(order.status)) {
+      actions.insertAdjacentHTML("beforeend", confirmAgentPaymentButton(order));
+    }
+  });
+
   const deliveredNow = new Set(data.orders.filter((order) => order.delivered).map((order) => order.id));
   if (!firstOrderLoad) data.orders.filter((order) => order.delivered && !previousDelivered.has(order.id)).forEach(notifyDelivered);
   previousDelivered = deliveredNow;
@@ -102,6 +129,50 @@ async function loadOrders() {
       }
     });
   });
+  document.querySelectorAll("[data-resend-agent-order-id]").forEach((button) => button.addEventListener("click", async () => {
+    if (!window.confirm("Resend this paid reseller delivery to Datamart?")) return;
+    button.disabled = true;
+    try {
+      const response = await fetch(`/api/admin/agent-orders/${encodeURIComponent(button.dataset.resendAgentOrderId)}/resend`, { method: "POST", headers: { "Content-Type": "application/json" } });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Could not resend reseller order.");
+      dashboardError.textContent = result.deliveryError || `Reseller order status: ${statusLabels[result.order.status] || result.order.status}.`;
+      await loadOrders();
+    } catch (error) {
+      dashboardError.textContent = error.message;
+      button.disabled = false;
+    }
+  }));
+  document.querySelectorAll("[data-confirm-agent-payment-id]").forEach((button) => button.addEventListener("click", async () => {
+    if (!window.confirm("Confirm that you checked Paystack and this reseller's payment succeeded. The system will send the bundle to the delivery provider.")) return;
+    const note = window.prompt("Enter how you verified the successful Paystack payment.", "Verified successful payment in Paystack dashboard");
+    if (!note) return;
+    button.disabled = true;
+    try {
+      const response = await fetch(`/api/admin/agent-orders/${encodeURIComponent(button.dataset.confirmAgentPaymentId)}/confirm-paid`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ note }) });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Could not confirm reseller payment.");
+      dashboardError.textContent = result.deliveryError || `Payment confirmed. Delivery status: ${statusLabels[result.order.status] || result.order.status}.`;
+      await loadOrders();
+    } catch (error) {
+      dashboardError.textContent = error.message;
+      button.disabled = false;
+    }
+  }));
+  document.querySelectorAll("[data-mark-agent-delivered-id]").forEach((button) => button.addEventListener("click", async () => {
+    if (!window.confirm("Confirm this paid result checker was sent to the customer?")) return;
+    button.disabled = true;
+    try {
+      const response = await fetch(`/api/admin/agent-orders/${encodeURIComponent(button.dataset.markAgentDeliveredId)}/mark-delivered`, { method: "POST", headers: { "Content-Type": "application/json" } });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Could not mark checker delivered.");
+      dashboardError.textContent = "Result checker marked delivered.";
+      await loadOrders();
+    } catch (error) {
+      dashboardError.textContent = error.message;
+      button.disabled = false;
+    }
+  }));
 }
 document.getElementById("password-form").addEventListener("submit", async (event) => { event.preventDefault(); const message = document.getElementById("password-error"); const newPassword = document.getElementById("new-password").value; if (newPassword !== document.getElementById("confirm-password").value) { message.textContent = "New passwords do not match."; return; } const response = await fetch("/api/admin/password", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ currentPassword: document.getElementById("current-password").value, newPassword }) }); const result = await response.json(); message.textContent = response.ok ? "Password updated successfully." : result.error || "Could not update password."; if (response.ok) event.target.reset(); });
 setInterval(() => { if (!dashboard.hidden) loadOrders().catch((error) => { dashboardError.textContent = error.message; }); }, 30000);

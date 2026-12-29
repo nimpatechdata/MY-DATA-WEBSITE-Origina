@@ -123,6 +123,24 @@ async function listOrders() {
   return (data || []).map(fromRow);
 }
 
+async function listAllOrders() {
+  const pageSize = 1000;
+  const allRows = [];
+  for (let start = 0; ; start += pageSize) {
+    const { data, error } = await supabase
+      .getAdminClient()
+      .from(TABLE)
+      .select("*")
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(start, start + pageSize - 1);
+    throwIfError(error);
+    allRows.push(...(data || []));
+    if (!data || data.length < pageSize) break;
+  }
+  return allRows.map(fromRow);
+}
+
 module.exports = {
   createOrder,
   getOrder,
@@ -130,5 +148,6 @@ module.exports = {
   updateOrder,
   updateOrderIfStatus,
   claimOrderForProcessing,
-  listOrders
+  listOrders,
+  listAllOrders
 };
