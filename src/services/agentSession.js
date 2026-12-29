@@ -13,6 +13,12 @@ function httpError(message, statusCode) {
   return error;
 }
 
+function portalSetupError(message) {
+  const error = httpError(message, 503);
+  error.safeResponse = true;
+  return error;
+}
+
 function bearerToken(req) {
   const authorization = req.get("authorization") || "";
   return authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
@@ -22,6 +28,9 @@ function bearerToken(req) {
 async function getAgentIdentity(req) {
   const token = bearerToken(req);
   if (!token) throw httpError("Sign in to your sub-agent account.", 401);
+  if (!supabase.isAdminConfigured()) {
+    throw portalSetupError("Reseller account verification is temporarily unavailable. Please contact support.");
+  }
   const admin = supabase.getAdminClient();
   const { data: authData, error: authError } = await admin.auth.getUser(token);
   if (authError || !authData.user) throw httpError("Your session expired. Please sign in again.", 401);
@@ -30,7 +39,15 @@ async function getAgentIdentity(req) {
     .select(PROFILE_COLUMNS)
     .eq("user_id", authData.user.id)
     .maybeSingle();
-  if (profileError) throw profileError;
+  if (profileError) {
+    const message = String(profileError.message || "").toLowerCase();
+    const schemaMissing = ["42703", "42p01", "pgrst204"].includes(String(profileError.code || "").toLowerCase()) ||
+      message.includes("schema cache") || message.includes("does not exist") || message.includes("could not find the");
+    if (schemaMissing) {
+      throw portalSetupError("The reseller portal database needs the latest Supabase schema update. Please run supabase-schema.sql in Supabase and try again.");
+    }
+    throw profileError;
+  }
   if (!profile) throw httpError("Sub-agent profile was not found.", 403);
   return { admin, user: authData.user, profile };
 }
@@ -57,7 +74,9 @@ async function requireActiveAgent(req, res, next) {
     return next();
   } catch (error) {
     const statusCode = error.statusCode || 500;
-    return res.status(statusCode >= 500 ? 503 : statusCode).json({ error: statusCode >= 500 ? "Could not verify your sub-agent account." : error.message });
+    if (statusCode >= 500) console.error("Reseller account verification failed:", error.code || statusCode, error.message);
+    const message = error.safeResponse ? error.message : statusCode >= 500 ? "Could not verify your sub-agent account." : error.message;
+    return res.status(statusCode >= 500 ? 503 : statusCode).json({ error: message });
   }
 }
 
@@ -70,6 +89,7 @@ function requireTier1(req, res, next) {
 module.exports = {
   PROFILE_COLUMNS,
   httpError,
+  portalSetupError,
   bearerToken,
   getAgentIdentity,
   assertActive,

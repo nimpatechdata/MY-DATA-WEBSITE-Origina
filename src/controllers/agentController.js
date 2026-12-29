@@ -275,7 +275,8 @@ const enroll = safeHandler(async (req, res) => {
     throw httpError("Could not create agent profile.", 500);
   }
 
-  if (freeActivation) return res.status(201).json({ activated: true, loginUrl: "/agents.html#login" });
+  const storeUrl = agentStore.storeUrl(siteUrl(), slug);
+  if (freeActivation) return res.status(201).json({ activated: true, loginUrl: "/agents.html#login", storeUrl, storeSlug: slug, storeName });
 
   const reference = `join_${crypto.randomUUID()}`;
   const { error: membershipError } = await admin.from("agent_membership_payments").insert({
@@ -293,7 +294,7 @@ const enroll = safeHandler(async (req, res) => {
     metadata: { purpose: referrer ? "sub_agent_recruit_fee" : "sub_agent_membership", userId: userData.user.id }
   });
   if (payment.demo) throw httpError("Live Paystack checkout is required to activate an agent account.", 503);
-  return res.status(201).json({ activated: false, authorizationUrl: payment.authorizationUrl, reference });
+  return res.status(201).json({ activated: false, authorizationUrl: payment.authorizationUrl, reference, storeUrl, storeSlug: slug, storeName });
 }, "Could not start sub-agent registration.");
 
 const confirmMembership = safeHandler(async (req, res) => {
@@ -314,8 +315,21 @@ const confirmMembership = safeHandler(async (req, res) => {
     const { error: activationError } = await admin.rpc("activate_agent_membership", { p_reference: reference });
     if (activationError) throw activationError;
   }
+  const { data: profile, error: profileError } = await admin.from("agent_profiles")
+    .select("user_id, full_name, store_slug, store_name")
+    .eq("user_id", membership.user_id)
+    .maybeSingle();
+  if (profileError) throw profileError;
+  if (!profile) throw httpError("Agent profile was not found after activation.", 404);
+  const readyProfile = await ensureStoreSetup(admin, profile);
   const receipt = await sendMembershipReceipt(admin, membership, reference);
-  res.json({ active: true, receiptSent: receipt.sent });
+  res.json({
+    active: true,
+    receiptSent: receipt.sent,
+    storeName: readyProfile.store_name,
+    storeSlug: readyProfile.store_slug,
+    storeUrl: agentStore.storeUrl(siteUrl(), readyProfile.store_slug)
+  });
 }, "Could not verify membership payment.");
 
 const login = safeHandler(async (req, res) => {

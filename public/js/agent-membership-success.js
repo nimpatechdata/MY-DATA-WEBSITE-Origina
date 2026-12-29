@@ -2,6 +2,7 @@ const reference = new URLSearchParams(window.location.search).get("reference");
 const title = document.getElementById("membership-result-title");
 const message = document.getElementById("membership-result-message");
 const link = document.getElementById("membership-result-link");
+const storeLink = document.getElementById("membership-store-link");
 
 async function confirmMembership() {
   if (!reference) throw new Error("No membership payment reference was found.");
@@ -13,7 +14,12 @@ async function confirmMembership() {
   const result = await response.json();
   if (!response.ok) throw new Error(result.error || "Membership could not be confirmed.");
   title.textContent = "You’re in";
-  message.textContent = `Your membership is active. Sign in to set up your bundle store.${result.receiptSent ? " A separate NImpatech receipt was emailed to you." : " The receipt email could not be sent; contact support with your Paystack reference."}`;
+  message.textContent = `Your membership is active. Your storefront address is ready; sign in to set prices and start selling.${result.receiptSent ? " A separate NImpatech receipt was emailed to you." : " The receipt email could not be sent; contact support with your Paystack reference."}`;
+  if (result.storeUrl) {
+    storeLink.href = result.storeUrl;
+    storeLink.textContent = `Open ${result.storeName || "your storefront"}`;
+    storeLink.hidden = false;
+  }
   link.hidden = false;
 }
 

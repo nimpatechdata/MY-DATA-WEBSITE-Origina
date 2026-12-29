@@ -1117,7 +1117,7 @@ $("downline-form").addEventListener("submit", async (event) => {
   try {
     const payload = Object.fromEntries(new FormData(form));
     const result = await apiRequest("/api/agents/downlines", { method: "POST", body: JSON.stringify(payload) });
-    flash(`${result.email} can now sign in and use their storefront.`, "success");
+    flash(`${result.email} can now sign in. Store link: ${result.storeUrl}`, "success");
     form.reset();
     $("downline-dialog").close();
     state.networkLoaded = false;

@@ -54,6 +54,22 @@ enrollmentForm.addEventListener("submit", async (event) => {
       method: "POST",
       body: JSON.stringify(body)
     });
+    if (result.activated) {
+      showFormMessage(message, "Your account is active and your storefront link is ready.", false);
+      if (result.storeUrl) {
+        const storeLink = document.createElement("a");
+        storeLink.href = result.storeUrl;
+        storeLink.target = "_blank";
+        storeLink.rel = "noopener";
+        storeLink.textContent = result.storeUrl;
+        message.append(document.createElement("br"), storeLink);
+      }
+      button.disabled = false;
+      button.type = "button";
+      button.textContent = "Sign in to manage your store";
+      button.addEventListener("click", () => window.location.assign(result.loginUrl || "/agents.html#login"), { once: true });
+      return;
+    }
     window.location.assign(result.authorizationUrl);
   } catch (error) {
     showFormMessage(message, error.message);

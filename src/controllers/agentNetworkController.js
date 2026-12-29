@@ -183,7 +183,14 @@ const createDownline = safeHandler(async (req, res) => {
     await admin.auth.admin.deleteUser(created.user.id).catch(() => {});
     throw profileError;
   }
-  res.status(201).json({ userId: created.user.id, email, storeSlug: slug, status: "active" });
+  res.status(201).json({
+    userId: created.user.id,
+    email,
+    storeSlug: slug,
+    storeName,
+    storeUrl: agentStore.storeUrl(agentController.siteUrl(), slug),
+    status: "active"
+  });
 }, "Could not add this sub-agent.");
 
 const setDownlineStatus = safeHandler(async (req, res) => {
