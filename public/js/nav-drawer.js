@@ -141,7 +141,12 @@
     const signOutButton = el("button", "nav-drawer__signout", "Sign Out");
     signOutButton.type = "button";
     signOutButton.addEventListener("click", signOut);
-    return [profileCard(user, role), section("Your account", account), section("", [signOutButton])];
+    return [
+      profileCard(user, role),
+      section("Shop", [link("/checkout.html#checkout-bundle-picker", "Buy Data Bundles")]),
+      section("Your account", account),
+      section("", [signOutButton])
+    ];
   }
 
   function renderBody() {
